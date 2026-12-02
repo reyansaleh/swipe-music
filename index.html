@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swipe Music</title>
+<meta name="theme-color" content="#0d0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root { color-scheme: dark; --bg:#0d0f14; --card:#171b24; --line:#262c38; --txt:#f2f4f8; --dim:#98a2b3; --yes:#2ecc71; --no:#ff4d4d; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { overscroll-behavior:none; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;
+         min-height:100dvh; display:flex; flex-direction:column; align-items:center; padding:16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+  h1 { font-size:20px; margin:4px 0 14px; letter-spacing:.3px; }
+  .wrap { width:100%; max-width:420px; }
+  textarea, input, button { font:inherit; color:var(--txt); }
+  textarea { width:100%; min-height:92px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; resize:vertical; }
+  .btn { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 18px; cursor:pointer; }
+  .btn:hover { border-color:#3a455c; }
+  .btn.primary { background:#2b63ff; border-color:#2b63ff; font-weight:700; width:100%; margin-top:10px; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .muted { color:var(--dim); font-size:13px; }
+  /* card */
+  #card { position:relative; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:16px; touch-action:pan-y; user-select:none; }
+  #art { width:100%; aspect-ratio:1; border-radius:16px; background:#0a0c10; object-fit:cover; display:block; }
+  #title { font-size:21px; font-weight:800; margin:14px 0 2px; }
+  #artist { color:var(--dim); }
+  #stamp { position:absolute; top:28px; left:28px; font-size:30px; font-weight:900; padding:6px 14px; border-radius:12px; border:4px solid; opacity:0; transform:rotate(-12deg); }
+  .bar { height:6px; background:#0a0c10; border-radius:6px; overflow:hidden; margin-top:14px; }
+  .bar > div { height:100%; width:0; background:#2b63ff; }
+  .acts { display:flex; gap:12px; margin-top:14px; }
+  .acts .btn { flex:1; font-weight:800; font-size:17px; padding:16px 0; }
+  #nope { color:var(--no); } #like { color:var(--yes); }
+  #saved { margin-top:18px; }
+  #savedList { min-height:120px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Swipe Music</h1>
+
+  <section id="setup">
+    <p class="muted">Paste a few artists or songs you already love, one per line. The app finds similar tracks, plays a 30-second preview, and you keep the ones you like.</p>
+    <textarea id="seeds" placeholder="Drake&#10;SZA&#10;Travis Scott"></textarea>
+    <button class="btn primary" id="start">Start swiping</button>
+    <p class="muted" id="status"></p>
+  </section>
+
+  <section id="player" class="hide">
+    <div id="card">
+      <div id="stamp"></div>
+      <img id="art" alt="">
+      <div id="title">&nbsp;</div>
+      <div id="artist">&nbsp;</div>
+      <div class="bar"><div id="prog"></div></div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="nope">✕ Skip</button>
+      <button class="btn" id="like">♥ Keep</button>
+    </div>
+    <p class="muted" id="hint">Swipe or use ← →. Space pauses.</p>
+  </section>
+
+  <section id="saved" class="hide">
+    <div class="row" style="justify-content:space-between">
+      <strong>Kept <span id="count">0</span></strong>
+      <div class="row">
+        <button class="btn" id="copy">Copy</button>
+        <button class="btn" id="back">Back</button>
+      </div>
+    </div>
+    <textarea id="savedList" readonly></textarea>
+    <p class="muted">Add these to Demus by hand. Kept songs stay here on this device until you clear them.</p>
+    <button class="btn" id="clear">Clear kept list</button>
+  </section>
+
+  <p class="muted" style="margin-top:22px">Previews from Deezer. Nothing is sent anywhere else.</p>
+</div>
+
+<audio id="au" preload="auto" playsinline></audio>
+<script>
+const $ = s => document.querySelector(s);
+let unlocked = false;
+function unlock() {   // iOS/Android block audio that didn't start from a tap: prime the element on the first one
+  if (unlocked) return;
+  const a = $('#au');
+  a.src = 'data:audio/mpeg;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA';
+  a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {});
+  unlocked = true;
+}
+addEventListener('pointerdown', unlock, { once: true });
+const LS = { seen:'swipe.seen', kept:'swipe.kept', seeds:'swipe.seeds' };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let seen = new Set(load(LS.seen, [])), kept = load(LS.kept, []), queue = [], pool = [], cur = null, busy = false;
+
+// Deezer has no CORS header for a local file, so ask for JSONP instead.
+let cbN = 0;
+function api(path) {
+  return new Promise((res, rej) => {
+    const cb = '_dz' + (++cbN), s = document.createElement('script');
+    const done = ok => { delete window[cb]; s.remove(); ok; };
+    window[cb] = d => { done(); res(d); };
+    s.onerror = () => { done(); rej(new Error('no connection')); };
+    s.src = 'https://api.deezer.com/' + path + (path.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
+    document.body.appendChild(s);
+  });
+}
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/** Seeds -> a pool of similar artists (never the seeds themselves: this is for discovery). */
+async function buildPool(seeds) {
+  const ids = new Set(), out = [];
+  for (const name of seeds) {
+    const hit = await api('search/artist?q=' + encodeURIComponent(name) + '&limit=1');
+    const a = hit && hit.data && hit.data[0];
+    if (!a) continue;
+    ids.add(a.id);
+    const rel = await api('artist/' + a.id + '/related?limit=12');
+    for (const r of (rel.data || [])) if (!ids.has(r.id)) { ids.add(r.id); out.push(r); }
+  }
+  return shuffle(out);
+}
+
+/** Top tracks of the next artist in the pool, minus anything already swiped. */
+async function refill() {
+  while (queue.length < 4 && pool.length) {
+    const a = pool.shift();
+    const top = await api('artist/' + a.id + '/top?limit=8');
+    for (const t of (top.data || [])) {
+      if (t.preview && !seen.has(t.id)) queue.push({ id: t.id, title: t.title_short || t.title, artist: a.name, art: (t.album && t.album.cover_big) || a.picture_big, preview: t.preview });
+    }
+    shuffle(queue);
+  }
+}
+
+function show(t) {
+  cur = t;
+  $('#art').src = t.art || '';
+  $('#title').textContent = t.title;
+  $('#artist').textContent = t.artist;
+  $('#au').src = t.preview;
+  $('#au').play().catch(() => { $('#hint').textContent = 'Tap the card to play.'; });
+  $('#prog').style.width = '0%';
+}
+
+async function next() {
+  if (busy) return;
+  busy = true;
+  try {
+    await refill();
+    if (!queue.length) { $('#title').textContent = 'Out of songs'; $('#artist').textContent = 'Go back and add more seeds.'; $('#au').pause(); cur = null; return; }
+    show(queue.shift());
+  } catch (e) {
+    $('#title').textContent = 'No connection';
+    $('#artist').textContent = 'Check the internet and try again.';
+  } finally { busy = false; }
+}
+
+function decide(keep) {
+  if (!cur) return;
+  seen.add(cur.id); save(LS.seen, [...seen].slice(-4000));
+  if (keep) { kept.push(cur.artist + ' - ' + cur.title); save(LS.kept, kept); renderSaved(); }
+  fling(keep ? 1 : -1);
+}
+
+function fling(dir) {
+  const c = $('#card');
+  c.style.transition = 'transform .25s ease, opacity .25s ease';
+  c.style.transform = `translateX(${dir * 420}px) rotate(${dir * 14}deg)`;
+  c.style.opacity = '0';
+  setTimeout(() => { c.style.transition = ''; c.style.transform = ''; c.style.opacity = ''; stamp(0); next(); }, 230);
+}
+
+function stamp(dx) {
+  const s = $('#stamp'), k = Math.min(1, Math.abs(dx) / 90);
+  s.style.opacity = k;
+  s.textContent = dx > 0 ? 'KEEP' : 'SKIP';
+  s.style.color = s.style.borderColor = dx > 0 ? 'var(--yes)' : 'var(--no)';
+  s.style.left = dx > 0 ? '28px' : 'auto'; s.style.right = dx > 0 ? 'auto' : '28px';
+}
+
+function renderSaved() {
+  $('#count').textContent = kept.length;
+  $('#savedList').value = kept.join('\n');
+}
+
+// drag to swipe
+(() => {
+  const c = $('#card'); let x0 = null;
+  c.addEventListener('pointerdown', e => { x0 = e.clientX; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0;
+    c.style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`;
+    stamp(dx);
+  });
+  const end = e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 90) decide(dx > 0);
+    else { c.style.transition = 'transform .2s'; c.style.transform = ''; stamp(0); setTimeout(() => c.style.transition = '', 200); }
+  };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('pointercancel', end);
+  c.addEventListener('click', () => { unlock(); const a = $('#au'); if (a.paused) a.play().catch(() => {}); });
+})();
+
+addEventListener('keydown', e => {
+  if ($('#player').classList.contains('hide')) return;
+  if (e.key === 'ArrowRight') decide(true);
+  else if (e.key === 'ArrowLeft') decide(false);
+  else if (e.code === 'Space') { e.preventDefault(); const a = $('#au'); a.paused ? a.play().catch(() => {}) : a.pause(); }
+});
+
+$('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#prog').style.width = (a.duration ? a.currentTime / a.duration * 100 : 0) + '%'; });
+$('#au').addEventListener('ended', () => $('#au').play().catch(() => {}));   // loop the preview until a choice is made
+
+$('#start').addEventListener('click', async () => {
+  unlock();
+  const seeds = $('#seeds').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!seeds.length) { $('#status').textContent = 'Add at least one artist.'; return; }
+  save(LS.seeds, seeds);
+  $('#status').textContent = 'Finding similar artists...';
+  try { pool = await buildPool(seeds); } catch { $('#status').textContent = 'No connection.'; return; }
+  if (!pool.length) { $('#status').textContent = "Couldn't find those artists. Check the spelling."; return; }
+  $('#setup').classList.add('hide'); $('#player').classList.remove('hide'); $('#saved').classList.remove('hide');
+  next();
+});
+$('#like').addEventListener('click', () => decide(true));
+$('#nope').addEventListener('click', () => decide(false));
+$('#back').addEventListener('click', () => { $('#au').pause(); $('#setup').classList.remove('hide'); $('#player').classList.add('hide'); $('#status').textContent = ''; });
+$('#copy').addEventListener('click', () => {
+  const t = $('#savedList'); t.select(); t.setSelectionRange(0, 99999);
+  try { document.execCommand('copy'); $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy', 1200); } catch {}
+});
+$('#clear').addEventListener('click', () => { if (!confirm('Clear the kept list?')) return; kept = []; save(LS.kept, kept); renderSaved(); });
+
+$('#seeds').value = load(LS.seeds, []).join('\n');
+renderSaved();
+</script>
+</body>
+</html>
