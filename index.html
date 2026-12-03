@@ -242,7 +242,28 @@ $('#copy').addEventListener('click', () => {
 });
 $('#clear').addEventListener('click', () => { if (!confirm('Clear the kept list?')) return; kept = []; save(LS.kept, kept); renderSaved(); });
 
-$('#seeds').value = load(LS.seeds, []).join('\n');
+function seedsFromLink() {
+  const m = location.hash.match(/^#s=(.+)$/);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]).split('|').map(x => x.trim()).filter(Boolean).slice(0, 60); } catch { return null; }
+}
+const linked = seedsFromLink();
+if (linked && linked.length) {
+  save(LS.seeds, linked);
+  $('#seeds').value = linked.join('\n');
+  $('#start').textContent = `Start swiping (${linked.length} artists loaded)`;
+  history.replaceState(null, '', location.pathname);   // keep the address bar short
+} else {
+  $('#seeds').value = load(LS.seeds, []).join('\n');
+}
+addEventListener('hashchange', () => location.reload());   // a new link while the page is open
+// Claude keeps seeds.json up to date from playlist screenshots; apply each new version once (a link still wins)
+fetch('seeds.json?t=' + Date.now()).then(r => (r.ok ? r.json() : null)).then(d => {
+  if (linked || !d || !Array.isArray(d.seeds) || !d.seeds.length || load('swipe.seedsVer', '') === d.updated) return;
+  save('swipe.seedsVer', d.updated); save(LS.seeds, d.seeds);
+  $('#seeds').value = d.seeds.join('\n');
+  $('#start').textContent = `Start swiping (${d.seeds.length} artists loaded)`;
+}).catch(() => {});
 renderSaved();
 </script>
 </body>
