@@ -38,14 +38,28 @@
   .acts { display:flex; gap:12px; margin-top:14px; }
   .acts .btn { flex:1; font-weight:800; font-size:17px; padding:16px 0; }
   #nope { color:var(--no); } #like { color:var(--yes); }
-  #saved { margin-top:18px; }
-  #savedList { min-height:120px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; }
+  .tabs { display:flex; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px; margin-bottom:16px; }
+  .tab { flex:1; background:none; border:0; border-radius:10px; padding:10px; font-weight:700; color:var(--dim); cursor:pointer; }
+  .tab.on { background:#2b63ff; color:#fff; }
+  .badge { display:inline-block; min-width:22px; padding:1px 7px; margin-left:4px; border-radius:20px; background:rgba(255,255,255,.15); font-size:12px; }
+  .link { background:none; border:0; color:var(--dim); padding:0 0 10px; cursor:pointer; font-weight:600; }
+  #likedList { list-style:none; margin:0; padding:0; }
+  #likedList li { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  #likedList img, #likedList .noart { width:52px; height:52px; border-radius:10px; object-fit:cover; background:#0a0c10; flex:none; }
+  #likedList .meta { flex:1; min-width:0; }
+  #likedList .t { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #likedList .a { color:var(--dim); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #likedList .rm { background:none; border:0; color:var(--dim); font-size:20px; padding:8px; cursor:pointer; }
   .hide { display:none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Swipe Music</h1>
+  <nav class="tabs">
+    <button class="tab on" id="tabSwipe">Swipe</button>
+    <button class="tab" id="tabLiked">Liked <span id="count" class="badge">0</span></button>
+  </nav>
 
   <section id="setup">
     <div id="moodBox" class="hide">
@@ -60,6 +74,7 @@
   </section>
 
   <section id="player" class="hide">
+    <button class="link" id="back">← Moods</button>
     <div id="card">
       <div id="stamp"></div>
       <img id="art" alt="">
@@ -74,17 +89,14 @@
     <p class="muted" id="hint">Swipe or use ← →. Space pauses.</p>
   </section>
 
-  <section id="saved" class="hide">
-    <div class="row" style="justify-content:space-between">
-      <strong>Kept <span id="count">0</span></strong>
-      <div class="row">
-        <button class="btn" id="copy">Copy</button>
-        <button class="btn" id="back">Back</button>
-      </div>
+  <section id="liked" class="hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <span class="muted">Newest first. Add these to Demus.</span>
+      <button class="btn" id="copy">Copy all</button>
     </div>
-    <textarea id="savedList" readonly></textarea>
-    <p class="muted">Add these to Demus by hand. Kept songs stay here on this device until you clear them.</p>
-    <button class="btn" id="clear">Clear kept list</button>
+    <ul id="likedList"></ul>
+    <p class="muted" id="empty">Nothing yet. Swipe right on songs you like.</p>
+    <button class="btn" id="clear" style="margin-top:14px">Clear all</button>
   </section>
 
   <p class="muted" style="margin-top:22px">Previews from Deezer. Nothing is sent anywhere else.</p>
@@ -189,7 +201,7 @@ async function next() {
 function decide(keep) {
   if (!cur) return;
   seen.add(cur.id); save(LS.seen, [...seen].slice(-4000));
-  if (keep) { kept.push(cur.artist + ' - ' + cur.title); save(LS.kept, kept); renderSaved(); }
+  if (keep) { kept.push({ artist: cur.artist, title: cur.title, art: cur.art }); save(LS.kept, kept); renderSaved(); }
   fling(keep ? 1 : -1);
 }
 
@@ -209,10 +221,36 @@ function stamp(dx) {
   s.style.left = dx > 0 ? '28px' : 'auto'; s.style.right = dx > 0 ? 'auto' : '28px';
 }
 
+const asSong = k => typeof k === 'string' ? (([a, ...t]) => ({ artist: a, title: t.join(' - ') }))(k.split(' - ')) : k;   // older saves are plain text
 function renderSaved() {
   $('#count').textContent = kept.length;
-  $('#savedList').value = kept.join('\n');
+  const ul = $('#likedList'); ul.textContent = '';
+  kept.map((k, i) => [asSong(k), i]).reverse().forEach(([song, i]) => {
+    const li = document.createElement('li');
+    const img = document.createElement(song.art ? 'img' : 'div');
+    if (song.art) { img.src = song.art; img.alt = ''; img.loading = 'lazy'; } else img.className = 'noart';
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const t = document.createElement('div'); t.className = 't'; t.textContent = song.title;
+    const a = document.createElement('div'); a.className = 'a'; a.textContent = song.artist;
+    meta.append(t, a);
+    const rm = document.createElement('button'); rm.className = 'rm'; rm.textContent = '✕'; rm.setAttribute('aria-label', 'Remove ' + song.title);
+    rm.addEventListener('click', () => { kept.splice(i, 1); save(LS.kept, kept); renderSaved(); });
+    li.append(img, meta, rm); ul.appendChild(li);
+  });
+  $('#empty').classList.toggle('hide', kept.length > 0);
+  $('#clear').classList.toggle('hide', kept.length === 0);
 }
+// tabs: Swipe shows the mood picker or the player (whichever you were on); Liked shows the list
+let playing = false;
+function tab(liked) {
+  $('#tabSwipe').classList.toggle('on', !liked); $('#tabLiked').classList.toggle('on', liked);
+  $('#liked').classList.toggle('hide', !liked);
+  $('#setup').classList.toggle('hide', liked || playing);
+  $('#player').classList.toggle('hide', liked || !playing);
+  if (liked) $('#au').pause(); else if (playing && cur) $('#au').play().catch(() => {});
+}
+$('#tabSwipe').addEventListener('click', () => tab(false));
+$('#tabLiked').addEventListener('click', () => tab(true));
 
 // drag to swipe
 (() => {
@@ -254,18 +292,22 @@ async function startWith(seeds, remember = true) {
   try { pool = await buildPool(rest.splice(0, 5)); } catch { $('#status').textContent = 'No connection.'; return; }
   if (!pool.length && !rest.length) { $('#status').textContent = "Couldn't find those artists. Check the spelling."; return; }
   $('#status').textContent = '';
-  $('#setup').classList.add('hide'); $('#player').classList.remove('hide'); $('#saved').classList.remove('hide');
+  playing = true; tab(false);
   next();
 }
 $('#start').addEventListener('click', () => startWith($('#seeds').value.split('\n').map(s => s.trim()).filter(Boolean)));
 $('#like').addEventListener('click', () => decide(true));
 $('#nope').addEventListener('click', () => decide(false));
-$('#back').addEventListener('click', () => { $('#au').pause(); $('#setup').classList.remove('hide'); $('#player').classList.add('hide'); $('#status').textContent = ''; });
+$('#back').addEventListener('click', () => { $('#au').pause(); playing = false; $('#status').textContent = ''; tab(false); });
 $('#copy').addEventListener('click', () => {
-  const t = $('#savedList'); t.select(); t.setSelectionRange(0, 99999);
-  try { document.execCommand('copy'); $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy', 1200); } catch {}
+  const text = kept.map(asSong).map(k => k.artist + ' - ' + k.title).join('\n');
+  const done = () => { $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy all', 1200); };
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch {} ta.remove();
+  });
 });
-$('#clear').addEventListener('click', () => { if (!confirm('Clear the kept list?')) return; kept = []; save(LS.kept, kept); renderSaved(); });
+$('#clear').addEventListener('click', () => { if (!confirm('Remove all liked songs?')) return; kept = []; save(LS.kept, kept); renderSaved(); });
 
 function seedsFromLink() {
   const m = location.hash.match(/^#s=(.+)$/);
