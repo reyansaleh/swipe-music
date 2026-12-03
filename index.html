@@ -135,15 +135,17 @@ async function buildPool(seeds) {
     const a = hit && hit.data && hit.data[0];
     return a ? { self: a, rel: (await api('artist/' + a.id + '/related?limit=12')).data || [] } : { self: null, rel: [] };
   }));
-  const mine = [], fresh = [];
+  const mine = [], votes = new Map();
   for (const { self, rel } of lists) {
     if (self && !usedArtists.has(self.id)) { usedArtists.add(self.id); mine.push({ ...self, deep: true }); }   // your own artists: songs you don't have yet
     for (const r of rel) {
       if (usedArtists.has(r.id) || never.has(r.name.toLowerCase())) continue;
-      usedArtists.add(r.id); fresh.push(r);
+      const v = votes.get(r.id); v ? v.n++ : votes.set(r.id, { r, n: 1 });
     }
   }
-  shuffle(mine); shuffle(fresh);
+  // new artists similar to several of yours at once stay on-mood; one-off matches (e.g. pop acts near Rihanna) go last
+  const fresh = shuffle([...votes.values()]).sort((x, y) => y.n - x.n).map(v => (usedArtists.add(v.r.id), v.r));
+  shuffle(mine);
   const out = [];
   while (mine.length || fresh.length) { if (mine.length) out.push(mine.shift()); out.push(...fresh.splice(0, 2)); }   // ~1 of yours, 2 new
   return out;
