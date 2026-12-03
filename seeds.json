@@ -1,0 +1,10 @@
+{
+  "updated": "2026-12-03",
+  "moods": {
+    "Chill rap / R&B": ["The Weeknd", "SZA", "Brent Faiyaz", "Giveon", "Kehlani", "Ty Dolla $ign", "Don Toliver", "Drake", "Tory Lanez", "Rihanna", "Keyshia Cole", "Dominic Fike", "Clara La San", "Dame Atlas", "Avenoir", "Bex", "Inez", "Xo Fam"],
+    "Rap / hip-hop": ["Drake", "Future", "Gunna", "Lil Baby", "Offset", "Travis Scott", "YoungBoy Never Broke Again", "Baby Keem", "A Boogie Wit da Hoodie", "NAV", "Gucci Mane", "Kendrick Lamar", "Quavo", "Young Thug", "Tory Lanez"],
+    "Ethiopian": ["Tamrat Desta", "Teddy Afro", "Abdu Kiar", "Michael Belayneh", "Geremew Asefa", "Gashaw Ashenafi", "Bezuayehu Demissie", "Esubalew Yetayew", "Shewandagne Hailu", "Tilahun Gessesse", "Abinet Agonafir", "Dereje Dubale"],
+    "Arabic": ["Nancy Ajram", "Sherine", "Myriam Fares", "Amr Diab", "Abeer Nehme", "Ahmed Saad", "Hassan Shakosh", "Saber Rebai", "Hussain Al Jassmi", "Reine Bawwab", "Issam Alnajjar", "Elain Khalaf", "Saad Lamjarred", "Ragheb Alama", "Fares Karam", "Haifa Wehbe", "Hamza Namira", "Masri", "Shakshaka", "Hakim", "DYSTINCT"]
+  },
+  "never": ["BigXthaPlug", "Key Glock", "Moneybagg Yo", "BigWalkDog", "Zaytoven", "Eli Fross"]
+}
