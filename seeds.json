@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-03b",
+ "updated": "2026-12-03c",
  "moods": {
   "Chill rap / R&B": [
    "The Weeknd",
@@ -11,9 +11,7 @@
    "Don Toliver",
    "Drake",
    "Tory Lanez",
-   "Rihanna",
    "Keyshia Cole",
-   "Dominic Fike",
    "Clara La San",
    "Dame Atlas",
    "Avenoir",
@@ -37,6 +35,10 @@
    "Quavo",
    "Young Thug",
    "Tory Lanez"
+  ],
+  "Pop / feel-good": [
+   "Rihanna",
+   "Dominic Fike"
   ],
   "Ethiopian": [
    "Tamrat Desta",
