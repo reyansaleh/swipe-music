@@ -24,6 +24,8 @@
   .chip { flex:1 1 calc(50% - 10px); min-height:64px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; font-weight:800; cursor:pointer; text-align:left; }
   .chip small { display:block; font-weight:500; color:var(--dim); font-size:12px; margin-top:3px; }
   .chip:active { border-color:#2b63ff; }
+  .chips.small .chip { flex:0 0 auto; min-height:0; padding:8px 14px; font-weight:700; border-radius:20px; }
+  .chips.small .chip.on { background:#2b63ff; border-color:#2b63ff; }
   .btn.primary { background:#2b63ff; border-color:#2b63ff; font-weight:700; width:100%; margin-top:10px; }
   .row { display:flex; gap:10px; align-items:center; }
   .muted { color:var(--dim); font-size:13px; }
@@ -35,6 +37,10 @@
   #stamp { position:absolute; top:28px; left:28px; font-size:30px; font-weight:900; padding:6px 14px; border-radius:12px; border:4px solid; opacity:0; transform:rotate(-12deg); }
   .bar { height:6px; background:#0a0c10; border-radius:6px; overflow:hidden; margin-top:14px; }
   .bar > div { height:100%; width:0; background:#2b63ff; }
+  .ctrl { display:flex; align-items:center; gap:12px; margin-top:12px; }
+  .ctrl #pp { width:56px; font-size:18px; padding:12px 0; }
+  .ctrl #time { flex:1; font-variant-numeric:tabular-nums; }
+  .ctrl #full { text-decoration:none; padding:12px 14px; font-weight:700; }
   .acts { display:flex; gap:12px; margin-top:14px; }
   .acts .btn { flex:1; font-weight:800; font-size:17px; padding:16px 0; }
   #nope { color:var(--no); } #like { color:var(--yes); }
@@ -82,21 +88,32 @@
       <div id="artist">&nbsp;</div>
       <div class="bar"><div id="prog"></div></div>
     </div>
+    <div class="ctrl">
+      <button class="btn" id="pp" aria-label="Pause">❚❚</button>
+      <span class="muted" id="time">0:00 / 0:30</span>
+      <a class="btn" id="full" target="_blank" rel="noopener">Full song ↗</a>
+    </div>
     <div class="acts">
       <button class="btn" id="nope">✕ Skip</button>
       <button class="btn" id="like">♥ Keep</button>
     </div>
-    <p class="muted" id="hint">Swipe or use ← →. Space pauses.</p>
+    <p class="muted" id="hint">Swipe or use ← →. Previews are 30 s; "Full song" opens it on YouTube.</p>
   </section>
 
   <section id="liked" class="hide">
-    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+    <div id="likedMoods" class="chips small"></div>
+    <div class="row" style="justify-content:space-between;margin:12px 0">
       <span class="muted">Newest first. Add these to Demus.</span>
-      <button class="btn" id="copy">Copy all</button>
+      <div class="row"><button class="btn" id="pasteBtn">Paste</button><button class="btn" id="copy">Copy</button></div>
+    </div>
+    <div id="pasteBox" class="hide" style="margin-bottom:12px">
+      <textarea id="pasteText" placeholder="Artist - Song&#10;Artist - Song"></textarea>
+      <button class="btn primary" id="pasteAdd">Add to this list</button>
     </div>
     <ul id="likedList"></ul>
     <p class="muted" id="empty">Nothing yet. Swipe right on songs you like.</p>
-    <button class="btn" id="clear" style="margin-top:14px">Clear all</button>
+    <div class="row" style="margin-top:14px"><button class="btn" id="backup">Back up</button><button class="btn" id="clear">Clear all</button></div>
+    <p class="muted">Back up saves every liked song to a file on your phone. To restore, open it, copy everything, and use Paste.</p>
   </section>
 
   <p class="muted" style="margin-top:22px">Previews from Deezer. Nothing is sent anywhere else.</p>
@@ -181,6 +198,7 @@ function show(t) {
   $('#title').textContent = t.title;
   $('#artist').textContent = t.artist;
   $('#au').src = t.preview;
+  $('#full').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(t.artist + ' ' + t.title);
   $('#au').play().catch(() => { $('#hint').textContent = 'Tap the card to play.'; });
   $('#prog').style.width = '0%';
 }
@@ -201,7 +219,7 @@ async function next() {
 function decide(keep) {
   if (!cur) return;
   seen.add(cur.id); save(LS.seen, [...seen].slice(-4000));
-  if (keep) { kept.push({ artist: cur.artist, title: cur.title, art: cur.art }); save(LS.kept, kept); renderSaved(); }
+  if (keep) { kept.push({ artist: cur.artist, title: cur.title, art: cur.art, mood: curMood }); save(LS.kept, kept); renderSaved(); }
   fling(keep ? 1 : -1);
 }
 
@@ -222,10 +240,23 @@ function stamp(dx) {
 }
 
 const asSong = k => typeof k === 'string' ? (([a, ...t]) => ({ artist: a, title: t.join(' - ') }))(k.split(' - ')) : k;   // older saves are plain text
+const moodOf = k => (typeof k === 'string' ? '' : k.mood) || 'Older saves';
 function renderSaved() {
   $('#count').textContent = kept.length;
+  const moods = [...new Set(kept.map(moodOf))];
+  if (likedView !== 'All' && !moods.includes(likedView)) likedView = 'All';
+  const box = $('#likedMoods'); box.textContent = '';
+  for (const m of ['All', ...moods]) {
+    const b = document.createElement('button');
+    b.className = 'chip' + (m === likedView ? ' on' : '');
+    b.textContent = m + ' ' + (m === 'All' ? kept.length : kept.filter(k => moodOf(k) === m).length);
+    b.addEventListener('click', () => { likedView = m; renderSaved(); });
+    box.appendChild(b);
+  }
+  box.classList.toggle('hide', moods.length < 2 && likedView === 'All');
   const ul = $('#likedList'); ul.textContent = '';
-  kept.map((k, i) => [asSong(k), i]).reverse().forEach(([song, i]) => {
+  const shown = kept.map((k, i) => [asSong(k), i, moodOf(k)]).filter(([, , m]) => likedView === 'All' || m === likedView);
+  shown.reverse().forEach(([song, i]) => {
     const li = document.createElement('li');
     const img = document.createElement(song.art ? 'img' : 'div');
     if (song.art) { img.src = song.art; img.alt = ''; img.loading = 'lazy'; } else img.className = 'noart';
@@ -237,8 +268,10 @@ function renderSaved() {
     rm.addEventListener('click', () => { kept.splice(i, 1); save(LS.kept, kept); renderSaved(); });
     li.append(img, meta, rm); ul.appendChild(li);
   });
-  $('#empty').classList.toggle('hide', kept.length > 0);
-  $('#clear').classList.toggle('hide', kept.length === 0);
+  $('#empty').classList.toggle('hide', shown.length > 0);
+  $('#clear').classList.toggle('hide', shown.length === 0);
+  $('#backup').classList.toggle('hide', kept.length === 0);
+  $('#clear').textContent = likedView === 'All' ? 'Clear all' : 'Clear ' + likedView;
 }
 // tabs: Swipe shows the mood picker or the player (whichever you were on); Liked shows the list
 let playing = false;
@@ -283,7 +316,10 @@ addEventListener('keydown', e => {
 $('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#prog').style.width = (a.duration ? a.currentTime / a.duration * 100 : 0) + '%'; });
 $('#au').addEventListener('ended', () => $('#au').play().catch(() => {}));   // loop the preview until a choice is made
 
-async function startWith(seeds, remember = true) {
+let curMood = 'Custom', likedView = 'All';
+async function startWith(seeds, remember = true, mood = 'Custom') {
+  curMood = mood; likedView = mood;
+  cur = null; $('#au').pause(); $('#au').removeAttribute('src'); $('#title').textContent = 'Loading…'; $('#artist').textContent = '';   // no stale song while the new mood loads
   unlock();
   if (!seeds.length) { $('#status').textContent = 'Add at least one artist.'; return; }
   if (remember) save(LS.seeds, seeds);
@@ -297,17 +333,46 @@ async function startWith(seeds, remember = true) {
 }
 $('#start').addEventListener('click', () => startWith($('#seeds').value.split('\n').map(s => s.trim()).filter(Boolean)));
 $('#like').addEventListener('click', () => decide(true));
+const fmt = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+$('#pp').addEventListener('click', () => { const a = $('#au'); a.paused ? a.play().catch(() => {}) : a.pause(); });
+$('#au').addEventListener('play', () => { $('#pp').textContent = '❚❚'; $('#pp').setAttribute('aria-label', 'Pause'); });
+$('#au').addEventListener('pause', () => { $('#pp').textContent = '▶'; $('#pp').setAttribute('aria-label', 'Play'); });
+$('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#time').textContent = fmt(a.currentTime) + ' / ' + fmt(a.duration || 30); });
 $('#nope').addEventListener('click', () => decide(false));
 $('#back').addEventListener('click', () => { $('#au').pause(); playing = false; $('#status').textContent = ''; tab(false); });
 $('#copy').addEventListener('click', () => {
-  const text = kept.map(asSong).map(k => k.artist + ' - ' + k.title).join('\n');
-  const done = () => { $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy all', 1200); };
+  const text = kept.filter(k => likedView === 'All' || moodOf(k) === likedView).map(asSong).map(k => k.artist + ' - ' + k.title).join('\n');
+  const done = () => { $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy', 1200); };
   (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(() => {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
     try { document.execCommand('copy'); done(); } catch {} ta.remove();
   });
 });
-$('#clear').addEventListener('click', () => { if (!confirm('Remove all liked songs?')) return; kept = []; save(LS.kept, kept); renderSaved(); });
+$('#clear').addEventListener('click', () => {
+  if (!confirm(likedView === 'All' ? 'Remove all liked songs?' : `Remove all songs in ${likedView}?`)) return;
+  kept = likedView === 'All' ? [] : kept.filter(k => moodOf(k) !== likedView); save(LS.kept, kept); renderSaved();
+});
+// move songs between Safari and the home-screen app (iPhone keeps them separate): Copy in one, Paste in the other
+$('#backup').addEventListener('click', () => {
+  const groups = new Map();
+  for (const k of kept) { const m = moodOf(k); if (!groups.has(m)) groups.set(m, []); const x = asSong(k); groups.get(m).push(x.artist + ' - ' + x.title); }
+  const text = [...groups].map(([m, ls]) => '# ' + m + '\n' + ls.join('\n')).join('\n\n') + '\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = 'swipe-music-backup-' + new Date().toISOString().slice(0, 10) + '.txt';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+$('#pasteBtn').addEventListener('click', () => $('#pasteBox').classList.toggle('hide'));
+$('#pasteAdd').addEventListener('click', () => {
+  let mood = likedView === 'All' ? 'Older saves' : likedView;
+  const have = new Set(kept.map(asSong).map(k => (k.artist + ' - ' + k.title).toLowerCase()));
+  for (const line of $('#pasteText').value.split('\n').map(x => x.trim())) {
+    if (line.startsWith('# ')) { mood = line.slice(2).trim() || mood; continue; }   // section heading from a backup
+    if (!line.includes(' - ') || have.has(line.toLowerCase())) continue;
+    const [artist, ...t] = line.split(' - '); kept.push({ artist, title: t.join(' - '), mood }); have.add(line.toLowerCase());
+  }
+  save(LS.kept, kept); $('#pasteText').value = ''; $('#pasteBox').classList.add('hide'); renderSaved();
+});
 
 function seedsFromLink() {
   const m = location.hash.match(/^#s=(.+)$/);
@@ -338,7 +403,7 @@ fetch('seeds.json?t=' + Date.now()).then(r => (r.ok ? r.json() : null)).then(d =
     b.className = 'chip'; b.textContent = name;
     const sm = document.createElement('small'); sm.textContent = artists.slice(0, 3).join(', ') + (artists.length > 3 ? '…' : '');
     b.appendChild(sm);
-    b.addEventListener('click', () => startWith(artists, false));
+    b.addEventListener('click', () => startWith(artists, false, name));
     box.appendChild(b);
   }
   $('#moodBox').classList.remove('hide'); $('#intro').classList.add('hide');
