@@ -1,10 +1,797 @@
 {
-  "updated": "2026-12-03",
-  "moods": {
-    "Chill rap / R&B": ["The Weeknd", "SZA", "Brent Faiyaz", "Giveon", "Kehlani", "Ty Dolla $ign", "Don Toliver", "Drake", "Tory Lanez", "Rihanna", "Keyshia Cole", "Dominic Fike", "Clara La San", "Dame Atlas", "Avenoir", "Bex", "Inez", "Xo Fam"],
-    "Rap / hip-hop": ["Drake", "Future", "Gunna", "Lil Baby", "Offset", "Travis Scott", "YoungBoy Never Broke Again", "Baby Keem", "A Boogie Wit da Hoodie", "NAV", "Gucci Mane", "Kendrick Lamar", "Quavo", "Young Thug", "Tory Lanez"],
-    "Ethiopian": ["Tamrat Desta", "Teddy Afro", "Abdu Kiar", "Michael Belayneh", "Geremew Asefa", "Gashaw Ashenafi", "Bezuayehu Demissie", "Esubalew Yetayew", "Shewandagne Hailu", "Tilahun Gessesse", "Abinet Agonafir", "Dereje Dubale"],
-    "Arabic": ["Nancy Ajram", "Sherine", "Myriam Fares", "Amr Diab", "Abeer Nehme", "Ahmed Saad", "Hassan Shakosh", "Saber Rebai", "Hussain Al Jassmi", "Reine Bawwab", "Issam Alnajjar", "Elain Khalaf", "Saad Lamjarred", "Ragheb Alama", "Fares Karam", "Haifa Wehbe", "Hamza Namira", "Masri", "Shakshaka", "Hakim", "DYSTINCT"]
+ "updated": "2026-12-03b",
+ "moods": {
+  "Chill rap / R&B": [
+   "The Weeknd",
+   "SZA",
+   "Brent Faiyaz",
+   "Giveon",
+   "Kehlani",
+   "Ty Dolla $ign",
+   "Don Toliver",
+   "Drake",
+   "Tory Lanez",
+   "Rihanna",
+   "Keyshia Cole",
+   "Dominic Fike",
+   "Clara La San",
+   "Dame Atlas",
+   "Avenoir",
+   "Bex",
+   "Inez",
+   "Xo Fam"
+  ],
+  "Rap / hip-hop": [
+   "Drake",
+   "Future",
+   "Gunna",
+   "Lil Baby",
+   "Offset",
+   "Travis Scott",
+   "YoungBoy Never Broke Again",
+   "Baby Keem",
+   "A Boogie Wit da Hoodie",
+   "NAV",
+   "Gucci Mane",
+   "Kendrick Lamar",
+   "Quavo",
+   "Young Thug",
+   "Tory Lanez"
+  ],
+  "Ethiopian": [
+   "Tamrat Desta",
+   "Teddy Afro",
+   "Abdu Kiar",
+   "Michael Belayneh",
+   "Geremew Asefa",
+   "Gashaw Ashenafi",
+   "Bezuayehu Demissie",
+   "Esubalew Yetayew",
+   "Shewandagne Hailu",
+   "Tilahun Gessesse",
+   "Abinet Agonafir",
+   "Dereje Dubale"
+  ],
+  "Arabic": [
+   "Nancy Ajram",
+   "Sherine",
+   "Myriam Fares",
+   "Amr Diab",
+   "Abeer Nehme",
+   "Ahmed Saad",
+   "Hassan Shakosh",
+   "Saber Rebai",
+   "Hussain Al Jassmi",
+   "Reine Bawwab",
+   "Issam Alnajjar",
+   "Elain Khalaf",
+   "Saad Lamjarred",
+   "Ragheb Alama",
+   "Fares Karam",
+   "Haifa Wehbe",
+   "Hamza Namira",
+   "Masri",
+   "Shakshaka",
+   "Hakim",
+   "DYSTINCT"
+  ]
+ },
+ "never": [
+  "BigXthaPlug",
+  "Key Glock",
+  "Moneybagg Yo",
+  "BigWalkDog",
+  "Zaytoven",
+  "Eli Fross"
+ ],
+ "have": [
+  {
+   "title": "Afajeshign",
+   "artist": "Michael Belayneh"
   },
-  "never": ["BigXthaPlug", "Key Glock", "Moneybagg Yo", "BigWalkDog", "Zaytoven", "Eli Fross"]
+  {
+   "title": "Lekas Lebego New",
+   "artist": "Michael Belayneh"
+  },
+  {
+   "title": "Endet Lichalew",
+   "artist": "Gashaw Ashenafi"
+  },
+  {
+   "title": "Double Fantasy (feat. Future)",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Given Up On Me",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Whisper My Name",
+   "artist": "Drake"
+  },
+  {
+   "title": "Attention",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Sidewalks (feat. Kendrick Lamar)",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Travis Scott - WAKE UP (Audio)",
+   "artist": "Travis Scott"
+  },
+  {
+   "title": "Quality Control, Migos, Lil Yachty...",
+   "artist": "QualityControlVEVO"
+  },
+  {
+   "title": "NAV & Young Thug - Trimski (Off...",
+   "artist": "NAV"
+  },
+  {
+   "title": "Gucci Mane - Curve (ft. The Wee...",
+   "artist": "Gucci Mane"
+  },
+  {
+   "title": "Lil Baby, Gunna, Drake - Never R...",
+   "artist": "Lil Baby Official"
+  },
+  {
+   "title": "The Weeknd - Society",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Drake, Future, Molly Santana - R...",
+   "artist": "Drake"
+  },
+  {
+   "title": "Future - Comin Out Strong Feat....",
+   "artist": "New Music Friday"
+  },
+  {
+   "title": "The Weeknd - Shameless",
+   "artist": "Xo Fam"
+  },
+  {
+   "title": "The Weeknd - Snowchild (Animat...",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Sba7 El Kheir",
+   "artist": "Masri"
+  },
+  {
+   "title": "Allo Min",
+   "artist": ""
+  },
+  {
+   "title": "dame's interlude",
+   "artist": "Dame Atlas"
+  },
+  {
+   "title": "Is There Someone Else?",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "The Abyss",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "ASTROTHUNDER",
+   "artist": "Travis Scott"
+  },
+  {
+   "title": "Ballad of a Badman",
+   "artist": "Tory Lanez"
+  },
+  {
+   "title": "Lady of Namek",
+   "artist": "Tory Lanez"
+  },
+  {
+   "title": "NEW DROP",
+   "artist": "Don Toliver"
+  },
+  {
+   "title": "Reflections Laughing",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Needed Me",
+   "artist": "Rihanna"
+  },
+  {
+   "title": "butterflies.",
+   "artist": "Brent Faiyaz"
+  },
+  {
+   "title": "One Of The Girls",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Hold On, We're Going Home",
+   "artist": "Drake"
+  },
+  {
+   "title": "Want You",
+   "artist": "Clara La San"
+  },
+  {
+   "title": "The Color Violet",
+   "artist": "Tory Lanez"
+  },
+  {
+   "title": "Not You Too (feat. Chris Brown)",
+   "artist": "Drake"
+  },
+  {
+   "title": "Teenage Fever",
+   "artist": "Drake"
+  },
+  {
+   "title": "Art of War",
+   "artist": "Avenoir"
+  },
+  {
+   "title": "Cinderella",
+   "artist": "Future"
+  },
+  {
+   "title": "Due 4A Win",
+   "artist": "Lil Baby"
+  },
+  {
+   "title": "FWU",
+   "artist": "Don Toliver"
+  },
+  {
+   "title": "Swing My Way",
+   "artist": "Offset"
+  },
+  {
+   "title": "Glockaveli",
+   "artist": "Key Glock"
+  },
+  {
+   "title": "Drankin N Smokin",
+   "artist": "Future"
+  },
+  {
+   "title": "Untouchable",
+   "artist": "YoungBoy Never Broke Again"
+  },
+  {
+   "title": "Zemen",
+   "artist": "Abdu Kiar"
+  },
+  {
+   "title": "Adeb Giza",
+   "artist": "Geremew Asefa"
+  },
+  {
+   "title": "Take My Breath",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "How Do I Make You Love Me?",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Secrets",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Ordinary Life",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Angel",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "After Hours",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Lemin Yehon",
+   "artist": "Teddy Afro"
+  },
+  {
+   "title": "Nitsu Nesh",
+   "artist": "Geremew Asefa"
+  },
+  {
+   "title": "Alnagerm",
+   "artist": "Beuayehu Demissie"
+  },
+  {
+   "title": "Chaw Tilina",
+   "artist": "Esubalew Yetayew"
+  },
+  {
+   "title": "Okay",
+   "artist": "Lil Baby"
+  },
+  {
+   "title": "Sewmekrosh",
+   "artist": "Tamrat Desta"
+  },
+  {
+   "title": "\"ማን የት ሃገር\" ግርማ ተፈራ ካሳ | \"...",
+   "artist": "Sewasew Multimedia"
+  },
+  {
+   "title": "Ayne",
+   "artist": "Shewandagne Hailu"
+  },
+  {
+   "title": "Tilahun Gessesse |Ere Endet| |የ...",
+   "artist": "Tilahun Gessesse"
+  },
+  {
+   "title": "Astaraki",
+   "artist": "ABINET AGONAFIR"
+  },
+  {
+   "title": "Chewatash",
+   "artist": "Teddy Afro"
+  },
+  {
+   "title": "Mematsené",
+   "artist": "Teddy Afro"
+  },
+  {
+   "title": "Hilm Aydegemem",
+   "artist": "Teddy Afro"
+  },
+  {
+   "title": "Hule Asbshalehu",
+   "artist": "Tamrat Desta"
+  },
+  {
+   "title": "Hakime Nesh",
+   "artist": "Tamrat Desta"
+  },
+  {
+   "title": "Igna New Mayet",
+   "artist": "Tamrat Desta"
+  },
+  {
+   "title": "Inde Yhuda",
+   "artist": "Tamrat Desta"
+  },
+  {
+   "title": "Alhedm",
+   "artist": "Tamrat Desta"
+  },
+  {
+   "title": "Lemn Yelegnm Alsh",
+   "artist": "Tamrat Desta"
+  },
+  {
+   "title": "Enichawet",
+   "artist": "Tamrat Desta"
+  },
+  {
+   "title": "Ychalal",
+   "artist": "Abdu Kiar"
+  },
+  {
+   "title": "Ylugneta Motowal",
+   "artist": "Abdu Kiar"
+  },
+  {
+   "title": "Ged Yelem Lebe Yichilal",
+   "artist": "Dereje Dubale"
+  },
+  {
+   "title": "DON'T KILL THE PARTY (feat. Qu...",
+   "artist": "Ty Dolla $ign"
+  },
+  {
+   "title": "Folded",
+   "artist": "Kehlani"
+  },
+  {
+   "title": "E85",
+   "artist": "Don Toliver"
+  },
+  {
+   "title": "N95",
+   "artist": "Kendrick Lamar"
+  },
+  {
+   "title": "Tiramisu",
+   "artist": "Don Toliver"
+  },
+  {
+   "title": "hooligan",
+   "artist": "Baby Keem"
+  },
+  {
+   "title": "Enkasret El Shisha Sajeda Obaid...",
+   "artist": "Shakshaka"
+  },
+  {
+   "title": "El Youm El Helw Dah",
+   "artist": "Ahmed Saad"
+  },
+  {
+   "title": "(feat. Hamada Magdy) انتى الوحش",
+   "artist": "Hassan Shakosh"
+  },
+  {
+   "title": "\"هذا الحلو\"الدبكة هي الجوبي",
+   "artist": "Myriam Fares"
+  },
+  {
+   "title": "Waheshni Eh",
+   "artist": "Myriam Fares"
+  },
+  {
+   "title": "Ah W Noss",
+   "artist": "Nancy Ajram"
+  },
+  {
+   "title": "Fe Lela",
+   "artist": "Sherine"
+  },
+  {
+   "title": "Katar Khaere",
+   "artist": "Sherine Abdel Wahab"
+  },
+  {
+   "title": "Tamally Maak",
+   "artist": "Amr Diab"
+  },
+  {
+   "title": "Sidi Mansour",
+   "artist": "Saber El Rebai"
+  },
+  {
+   "title": "Dangerous (feat. Key Glock)",
+   "artist": "Zaytoven"
+  },
+  {
+   "title": "Hobbo Ganna",
+   "artist": "Sherine"
+  },
+  {
+   "title": "Miss Me (Bad Vibes)",
+   "artist": "Bex"
+  },
+  {
+   "title": "Mogabah",
+   "artist": "Nancy Ajram"
+  },
+  {
+   "title": "بشرة خير",
+   "artist": "حسين الجسمي"
+  },
+  {
+   "title": "El Ghazala Ray2a",
+   "artist": "Karim Mahmoud Abdelaziz Ft Mohamed Os..."
+  },
+  {
+   "title": "Sabry Aalil",
+   "artist": "Sherine"
+  },
+  {
+   "title": "Ya Tabtab Wa Dallaa",
+   "artist": "Nancy Ajram"
+  },
+  {
+   "title": "Ya Layaly",
+   "artist": "Sherine"
+  },
+  {
+   "title": "3la Bali",
+   "artist": "Sherine"
+  },
+  {
+   "title": "Qusad Einy",
+   "artist": "Amr Diab"
+  },
+  {
+   "title": "Bi Kelma Menak",
+   "artist": "Shireen Abdul Wahab"
+  },
+  {
+   "title": "Rahent Aleik",
+   "artist": "Nancy Ajram"
+  },
+  {
+   "title": "و مالو مدلي",
+   "artist": "Reine Bawwab"
+  },
+  {
+   "title": "Hadal Ahbek",
+   "artist": "Issam Alnajjar"
+  },
+  {
+   "title": "YAMA",
+   "artist": "DYSTINCT"
+  },
+  {
+   "title": "Ah Min Hala",
+   "artist": "Inez"
+  },
+  {
+   "title": "Beat The Case (Bonus Track) (fe...",
+   "artist": "Gunna"
+  },
+  {
+   "title": "DON'T YOU LIE",
+   "artist": "Offset"
+  },
+  {
+   "title": "Meny Leek",
+   "artist": "Elain Khalaf"
+  },
+  {
+   "title": "غلطانة",
+   "artist": ""
+  },
+  {
+   "title": "Men Nazra",
+   "artist": "Nancy Ajram"
+  },
+  {
+   "title": "Ana Hafdal Aghanni",
+   "artist": "Nancy Ajram"
+  },
+  {
+   "title": "مال حبيبي",
+   "artist": "سعد لمجرد"
+  },
+  {
+   "title": "Albi Ya Albi",
+   "artist": "Nancy Ajram"
+  },
+  {
+   "title": "Nasini El Donya",
+   "artist": "Ragheb Alama"
+  },
+  {
+   "title": "Bala Ma Nhess",
+   "artist": "Abeer Nehme"
+  },
+  {
+   "title": "El Tanoura",
+   "artist": "Fares Karam"
+  },
+  {
+   "title": "El Wawa",
+   "artist": "Haifa Wahbe"
+  },
+  {
+   "title": "Ah Ya Alby",
+   "artist": "Hakim"
+  },
+  {
+   "title": "Six Feet Under",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Bi Saraha",
+   "artist": "Abeer Nehme"
+  },
+  {
+   "title": "Touta",
+   "artist": "Haifa Wehbe"
+  },
+  {
+   "title": "him all along",
+   "artist": "Gunna"
+  },
+  {
+   "title": "Strange Fruit (feat. Ro$ama)",
+   "artist": "BigXthaPlug"
+  },
+  {
+   "title": "Look At They Face",
+   "artist": "Key Glock"
+  },
+  {
+   "title": "I'M DAT N****",
+   "artist": "Future"
+  },
+  {
+   "title": "Checkmate (Smooth)",
+   "artist": "Offset"
+  },
+  {
+   "title": "Run It Up",
+   "artist": "Offset"
+  },
+  {
+   "title": "Whip It",
+   "artist": "BigXthaPlug"
+  },
+  {
+   "title": "Die for You",
+   "artist": ""
+  },
+  {
+   "title": "Rush Hour",
+   "artist": "BigXthaPlug"
+  },
+  {
+   "title": "Levels",
+   "artist": "BigXthaPlug"
+  },
+  {
+   "title": "YoungBoy Never Broke Again - O...",
+   "artist": "YoungBoy Never Broke Again"
+  },
+  {
+   "title": "Holy Ground",
+   "artist": "BigXthaPlug"
+  },
+  {
+   "title": "Climate (feat. Offset)",
+   "artist": "BigXthaPlug & Offset"
+  },
+  {
+   "title": "Uncle Tommy",
+   "artist": "BigWalkDog"
+  },
+  {
+   "title": "ON GOD",
+   "artist": "Moneybagg Yo"
+  },
+  {
+   "title": "Turn Yo Clic Up",
+   "artist": "Quavo"
+  },
+  {
+   "title": "2AM",
+   "artist": "BigXthaPlug"
+  },
+  {
+   "title": "No Love (feat. BigXthaPlug)",
+   "artist": ""
+  },
+  {
+   "title": "Ya Albo",
+   "artist": "Nancy Ajram"
+  },
+  {
+   "title": "A Lonely Night",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Babydoll",
+   "artist": "Dominic Fike"
+  },
+  {
+   "title": "Birds & the Bees",
+   "artist": "Baby Keem"
+  },
+  {
+   "title": "False Idols",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Same Yung Nigga (feat. Playboi C...",
+   "artist": "Gunna"
+  },
+  {
+   "title": "Laced",
+   "artist": "Eli Fross"
+  },
+  {
+   "title": "Free 1031",
+   "artist": "Eli Fross"
+  },
+  {
+   "title": "Shams w Hawa",
+   "artist": "Hamza Namira"
+  },
+  {
+   "title": "poochie gown",
+   "artist": "Gunna"
+  },
+  {
+   "title": "Stupid Again",
+   "artist": "Tory Lanez"
+  },
+  {
+   "title": "Sup Mate (feat. Future)",
+   "artist": "Young Thug"
+  },
+  {
+   "title": "Broke In A Minute",
+   "artist": "Tory Lanez"
+  },
+  {
+   "title": "Posted With Demons",
+   "artist": "Future"
+  },
+  {
+   "title": "F&N",
+   "artist": "Future"
+  },
+  {
+   "title": "99 Problems & Messages",
+   "artist": "A Boogie Wit da Hoodie"
+  },
+  {
+   "title": "Numbers (feat. Roddy Ricch, Gu...",
+   "artist": "A Boogie Wit da Hoodie"
+  },
+  {
+   "title": "Pedestrian",
+   "artist": "Gunna"
+  },
+  {
+   "title": "treesh",
+   "artist": ""
+  },
+  {
+   "title": "BMF",
+   "artist": "SZA"
+  },
+  {
+   "title": "Coming Down",
+   "artist": "The Weeknd"
+  },
+  {
+   "title": "Normal Girl",
+   "artist": "SZA"
+  },
+  {
+   "title": "Nobody Gets Me",
+   "artist": "SZA"
+  },
+  {
+   "title": "Good Days",
+   "artist": "SZA"
+  },
+  {
+   "title": "Like I Want You",
+   "artist": "GIVĒON"
+  },
+  {
+   "title": "Saturn",
+   "artist": "SZA"
+  },
+  {
+   "title": "Love",
+   "artist": "Keyshia Cole"
+  },
+  {
+   "title": "Open Arms (feat. Travis Scott)",
+   "artist": "SZA"
+  },
+  {
+   "title": "No Face",
+   "artist": "Drake"
+  },
+  {
+   "title": "Can't Take A Joke",
+   "artist": "Drake"
+  },
+  {
+   "title": "Touchdown",
+   "artist": "Lil Baby"
+  },
+  {
+   "title": "Stuff (feat. Travis Scott)",
+   "artist": "Lil Baby"
+  },
+  {
+   "title": "GEEKED UP (feat. Yeat)",
+   "artist": "Don Toliver"
+  },
+  {
+   "title": "Kill Bill",
+   "artist": "SZA"
+  },
+  {
+   "title": "The Weekend",
+   "artist": "SZA"
+  }
+ ]
 }

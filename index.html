@@ -124,22 +124,29 @@ function api(path) {
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /** Seeds -> a pool of similar artists (never the seeds themselves: this is for discovery). */
-let never = new Set(), known = new Set(), rest = [];   // never: artists you removed; known: artists already in your playlist
+let never = new Set(), have = new Set(), rest = [];   // never: artists you removed; have: songs already in your playlist
 const usedArtists = new Set();
+const norm = x => String(x).toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/\b(feat|ft)\..*$/, '').replace(/[^a-z0-9\u0600-\u06ff\u1200-\u137f]/g, '');
+const mainArtist = x => norm(String(x).split(/,|&| x | feat| ft\./i)[0]);
+const inPlaylist = (t, artist) => have.has(norm(t.title_short || t.title) + '|' + mainArtist(artist));
 async function buildPool(seeds) {
-  seeds.forEach(n => known.add(n.toLowerCase()));
   const lists = await Promise.all(seeds.map(async name => {   // all seeds at once: much faster than one by one
     const hit = await api('search/artist?q=' + encodeURIComponent(name) + '&limit=1');
     const a = hit && hit.data && hit.data[0];
-    return a ? ((await api('artist/' + a.id + '/related?limit=12')).data || []) : [];
+    return a ? { self: a, rel: (await api('artist/' + a.id + '/related?limit=12')).data || [] } : { self: null, rel: [] };
   }));
-  const out = [];
-  for (const r of lists.flat()) {
-    const n = r.name.toLowerCase();
-    if (usedArtists.has(r.id) || never.has(n) || known.has(n)) continue;
-    usedArtists.add(r.id); out.push(r);
+  const mine = [], fresh = [];
+  for (const { self, rel } of lists) {
+    if (self && !usedArtists.has(self.id)) { usedArtists.add(self.id); mine.push({ ...self, deep: true }); }   // your own artists: songs you don't have yet
+    for (const r of rel) {
+      if (usedArtists.has(r.id) || never.has(r.name.toLowerCase())) continue;
+      usedArtists.add(r.id); fresh.push(r);
+    }
   }
-  return shuffle(out);
+  shuffle(mine); shuffle(fresh);
+  const out = [];
+  while (mine.length || fresh.length) { if (mine.length) out.push(mine.shift()); out.push(...fresh.splice(0, 2)); }   // ~1 of yours, 2 new
+  return out;
 }
 
 /** Top tracks of the next artist in the pool, minus anything already swiped. */
@@ -147,8 +154,8 @@ async function refill() {
   while (queue.length < 6 && (pool.length || rest.length)) {
     if (!pool.length) { pool = await buildPool(rest.splice(0, 5)); continue; }
     const a = pool.shift();
-    const top = await api('artist/' + a.id + '/top?limit=8');
-    const fresh = shuffle((top.data || []).filter(t => t.preview && !seen.has(t.id))).slice(0, 2);   // 2 per artist keeps it varied
+    const top = await api('artist/' + a.id + '/top?limit=' + (a.deep ? 30 : 8));   // dig past the hits for artists you already know
+    const fresh = shuffle((top.data || []).filter(t => t.preview && !seen.has(t.id) && !inPlaylist(t, a.name))).slice(0, a.deep ? 3 : 2);
     for (const t of fresh) queue.push({ id: t.id, title: t.title_short || t.title, artist: a.name, art: (t.album && t.album.cover_big) || a.picture_big, preview: t.preview });
     shuffle(queue);
   }
@@ -277,7 +284,7 @@ addEventListener('hashchange', () => location.reload());   // a new link while t
 fetch('seeds.json?t=' + Date.now()).then(r => (r.ok ? r.json() : null)).then(d => {
   if (!d) return;
   never = new Set((d.never || []).map(n => n.toLowerCase()));
-  Object.values(d.moods || {}).flat().forEach(n => known.add(String(n).toLowerCase()));
+  have = new Set((d.have || []).map(h => norm(h.title) + '|' + mainArtist(h.artist)));
   const moods = Object.entries(d.moods || {}).filter(([, a]) => Array.isArray(a) && a.length);
   if (!moods.length) return;
   const all = [...new Set(moods.flatMap(([, a]) => a))];
