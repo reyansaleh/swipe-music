@@ -163,10 +163,29 @@
   .top { margin-top:10px; }
   #likedList li { cursor:pointer; } #likedList li:active { background:rgba(255,255,255,.06); }
   .bar { height:5px; cursor:pointer; position:relative; } .bar::before { content:""; position:absolute; inset:-14px 0; }
+
+  /* ---- animated grainy gradient background (WebGL), tinted by the album art ---- */
+  html, body { overflow-x:clip; max-width:100vw; } .wrap { overflow-x:clip; overflow-clip-margin:0; }
+  #tilt, #card, .stage { max-width:100%; }
+  #bg { position:fixed; inset:0; width:100%; height:100%; z-index:-2; display:none; }
+  body.gl #bg { display:block; } body.gl .amb { display:none; }
+  /* ---- holo card: 3D tilt + foil + glare (pointer, drag, or phone gyro) ---- */
+  #tilt { position:relative; border-radius:20px; transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); will-change:transform; }
+  #glare, #foil { position:absolute; inset:0; border-radius:20px; pointer-events:none; }
+  #glare { background:radial-gradient(circle at var(--mx,50%) var(--my,25%), rgba(255,255,255,.55), rgba(255,255,255,0) 46%); mix-blend-mode:soft-light; opacity:var(--go,.4); }
+  #foil { background:linear-gradient(115deg,#ff7ab8,#ffd86b,#7dffc2,#6bb6ff,#c07aff,#ff7ab8); background-size:300% 300%; background-position:var(--fx,50%) var(--fy,50%); mix-blend-mode:color-dodge; opacity:var(--fo,.12); }
+  /* ---- Liquid Glass refraction (Chrome-type browsers; elsewhere it stays plain frosted blur) ---- */
+  .lg .tabs { -webkit-backdrop-filter:url(#lgBar) blur(1px) saturate(1.9); backdrop-filter:url(#lgBar) blur(1px) saturate(1.9); background:rgba(40,40,44,.42); }
+  .lg #nope, .lg #like { -webkit-backdrop-filter:url(#lgBig) blur(1px) saturate(1.9); backdrop-filter:url(#lgBig) blur(1px) saturate(1.9); }
+  .lg #pp { -webkit-backdrop-filter:url(#lgMid) blur(1px) saturate(1.9); backdrop-filter:url(#lgMid) blur(1px) saturate(1.9); }
+  .lg #undo { -webkit-backdrop-filter:url(#lgSm) blur(1px) saturate(1.9); backdrop-filter:url(#lgSm) blur(1px) saturate(1.9); }
+  .lg .tabs, .lg .round { box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 14px rgba(255,255,255,.07), 0 10px 30px rgba(0,0,0,.4); }
   @media (prefers-reduced-motion:reduce) { .vinyl, .taste .dot, .chip { animation:none; } }
 </style>
 </head>
 <body>
+<canvas id="bg"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lgDefs"></defs></svg>
 <div class="amb" id="ambA"></div><div class="amb" id="ambB"></div>
 <div class="wrap">
   <div class="top">
@@ -192,7 +211,10 @@
       <div class="ghost" id="ghost"></div>
       <div class="vinyl" id="vinyl"><div class="lab" id="lab"></div></div>
       <div id="card">
-        <img id="art" alt="" crossorigin="anonymous">
+        <div id="tilt">
+          <img id="art" alt="" crossorigin="anonymous">
+          <div id="foil"></div><div id="glare"></div>
+        </div>
         <div id="shine"></div>
         <div id="stamp"></div>
         <div id="flash"></div>
@@ -267,6 +289,7 @@ function accent() {
     for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]), sat = mx ? (mx - mn) / mx : 0, k = sat * sat * (mx / 255) + .02; r += d[i] * k; g += d[i+1] * k; b += d[i+2] * k; w += k; }
     r /= w; g /= w; b /= w; const m = Math.max(r, g, b) || 1, f = 230 / m;   // brighten so it glows on black
     document.documentElement.style.setProperty('--acc', `rgb(${Math.min(255, r * f) | 0},${Math.min(255, g * f) | 0},${Math.min(255, b * f) | 0})`);
+    if (typeof setPalette === 'function') setPalette(Math.min(255, r * f), Math.min(255, g * f), Math.min(255, b * f));
   } catch { document.documentElement.style.setProperty('--acc', '#ff3b57'); }
 }
 $('#art').addEventListener('load', accent);
@@ -553,7 +576,7 @@ $('#tabLiked').addEventListener('click', () => tab(true));
     const dx = e.clientX - x0;
     c.style.transform = `translateX(${dx}px) translateY(${-Math.abs(dx) / 14}px) rotate(${dx / 20}deg)`;
     $('#shine').style.opacity = Math.min(1, Math.abs(dx) / 120); $('#shine').style.transform = `translateX(${dx / 3}px)`;
-    stamp(dx);
+    stamp(dx); nudge(dx / 150, 0);
   });
   const end = e => {
     if (x0 === null) return;
@@ -691,6 +714,119 @@ fetch('seeds.json?t=' + Date.now()).then(r => (r.ok ? r.json() : null)).then(d =
   $('#moodBox').classList.remove('hide'); $('#intro').classList.add('hide');
 }).catch(() => {});
 renderSaved();
+
+// ================= extras: gradient background, holo tilt, liquid glass =================
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// --- 1. animated grainy gradient, colours follow the album art ---
+const pal = { cur: [[.23, .16, .5], [.1, .22, .5], [.5, .14, .32]], to: [[.23, .16, .5], [.1, .22, .5], [.5, .14, .32]] };
+function hsl2rgb(h, s, l) { h = ((h % 360) + 360) % 360 / 360; const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; }
+function rgb2hsl(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; }
+function setPalette(r, g, b) {
+  const [h, sat] = rgb2hsl(r / 255, g / 255, b / 255), S = clamp(sat, .45, .95);
+  pal.to = [hsl2rgb(h, S, .5), hsl2rgb(h + 38, S, .4), hsl2rgb(h - 42, S, .36)];
+}
+(() => {
+  const cv = $('#bg'), gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  if (!gl) return;
+  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const fs = `precision mediump float;uniform vec2 R;uniform float T;uniform vec3 c1,c2,c3;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float blob(vec2 uv,vec2 c,float r){return exp(-dot(uv-c,uv-c)/(r*r));}
+  void main(){
+    vec2 uv=gl_FragCoord.xy/R; float asp=R.x/R.y; uv.x*=asp; float t=T*.09;
+    vec2 a=vec2((.25+.2*sin(t*1.3))*asp,.3+.22*cos(t));
+    vec2 b=vec2((.8+.18*cos(t*.9))*asp,.62+.22*sin(t*1.1));
+    vec2 c=vec2((.5+.3*sin(t*.7+2.))*asp,.95+.12*cos(t*.8));
+    vec3 col=vec3(.012,.012,.02)+c1*blob(uv,a,.55)*.62+c2*blob(uv,b,.5)*.55+c3*blob(uv,c,.6)*.5;
+    col*=mix(1.,.5,smoothstep(.45,.0,uv.y));
+    col+=(h(gl_FragCoord.xy+fract(T)*60.)-.5)*.075;
+    gl_FragColor=vec4(col,1.);}`;
+  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
+  const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); if (!v || !f) return;
+  const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+  gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(pr, n);
+  const size = () => { cv.width = Math.max(2, innerWidth >> 1); cv.height = Math.max(2, innerHeight >> 1); gl.viewport(0, 0, cv.width, cv.height); };
+  size(); addEventListener('resize', size);
+  document.body.classList.add('gl');
+  let last = 0; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const draw = ts => {
+    requestAnimationFrame(draw);
+    if (document.hidden || ts - last < 33) return; last = ts;
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) pal.cur[i][k] += (pal.to[i][k] - pal.cur[i][k]) * .04;   // colours glide to the new song
+    gl.uniform2f(U('R'), cv.width, cv.height); gl.uniform1f(U('T'), still ? 0 : ts / 1000);
+    gl.uniform3fv(U('c1'), pal.cur[0]); gl.uniform3fv(U('c2'), pal.cur[1]); gl.uniform3fv(U('c3'), pal.cur[2]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  requestAnimationFrame(draw);
+})();
+
+// --- 2. holo tilt: drag, mouse hover, phone gyro, or a gentle idle sway ---
+const tiltIn = { x: 0, y: 0, at: -1e9 }, gyroIn = { x: 0, y: 0, at: -1e9 }; let tcur = { x: 0, y: 0 }, gbase = null;
+function nudge(x, y) { tiltIn.x = clamp(x, -1, 1); tiltIn.y = clamp(y, -1, 1); tiltIn.at = performance.now(); }
+addEventListener('deviceorientation', e => {
+  if (e.gamma == null || e.beta == null) return;
+  if (!gbase) gbase = { b: e.beta, g: e.gamma };
+  gbase.b += (e.beta - gbase.b) * .004; gbase.g += (e.gamma - gbase.g) * .004;   // slowly re-centres to how you hold the phone
+  gyroIn.x = clamp((e.gamma - gbase.g) / 22, -1, 1); gyroIn.y = clamp((e.beta - gbase.b) / 22, -1, 1); gyroIn.at = performance.now();
+});
+addEventListener('pointerdown', () => { try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {}); } catch {} }, { once: true });
+$('#card').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const r = $('#card').getBoundingClientRect(); nudge((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1); });
+(() => {
+  const el = $('#tilt'), st = el.style, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const loop = ts => {
+    requestAnimationFrame(loop);
+    if ($('#player').classList.contains('hide')) return;
+    const now = performance.now(); let tx, ty;
+    if (now - tiltIn.at < 700) { tx = tiltIn.x; ty = tiltIn.y; }
+    else if (now - gyroIn.at < 700) { tx = gyroIn.x; ty = gyroIn.y; }
+    else { tx = still ? 0 : Math.sin(ts / 2300) * .45; ty = still ? 0 : Math.cos(ts / 2900) * .3; }
+    tcur.x += (tx - tcur.x) * .12; tcur.y += (ty - tcur.y) * .12;
+    const m = Math.hypot(tcur.x, tcur.y);
+    st.setProperty('--ry', (tcur.x * 9).toFixed(2) + 'deg'); st.setProperty('--rx', (-tcur.y * 9).toFixed(2) + 'deg');
+    st.setProperty('--mx', (50 + tcur.x * 48).toFixed(1) + '%'); st.setProperty('--my', (35 + tcur.y * 48).toFixed(1) + '%');
+    st.setProperty('--fx', (50 + tcur.x * 50).toFixed(1) + '%'); st.setProperty('--fy', (50 + tcur.y * 50).toFixed(1) + '%');
+    st.setProperty('--go', (.3 + .5 * Math.min(1, m)).toFixed(2)); st.setProperty('--fo', (.07 + .2 * Math.min(1, m)).toFixed(2));
+  };
+  requestAnimationFrame(loop);
+})();
+
+// --- 3. Liquid Glass: bend what is behind the glass at its rim (Chrome-type browsers only; others keep the frosted blur) ---
+(() => {
+  const ua = navigator.userAgent, chromium = !!(navigator.userAgentData && navigator.userAgentData.brands.some(b => /Chromium/.test(b.brand))) && !/iPhone|iPad|iPod/.test(ua);
+  if (!chromium) return;
+  function lensMap(w, h, r, bevel) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+    const sd = (x, y) => { const qx = Math.abs(x - w / 2) - (w / 2 - r), qy = Math.abs(y - h / 2) - (h / 2 - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const px = x + .5, py = y + .5, dist = -sd(px, py); let dx = 0, dy = 0;
+      if (dist < bevel) {
+        const k = Math.pow(1 - Math.max(0, dist) / bevel, 2), gx = sd(px + 1, py) - sd(px - 1, py), gy = sd(px, py + 1) - sd(px, py - 1), l = Math.hypot(gx, gy) || 1;
+        dx = -gx / l * k; dy = -gy / l * k;     // pull from inside, like a thick glass lip
+      }
+      const i = (y * w + x) * 4; d[i] = 128 + dx * 127; d[i + 1] = 128 + dy * 127; d[i + 2] = 128; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); return c.toDataURL();
+  }
+  const defs = $('#lgDefs'), NS = 'http://www.w3.org/2000/svg';
+  const make = (id, w, h, r, bevel, scale) => {
+    const f = document.createElementNS(NS, 'filter');
+    f.setAttribute('id', id); f.setAttribute('filterUnits', 'userSpaceOnUse'); f.setAttribute('x', 0); f.setAttribute('y', 0); f.setAttribute('width', w); f.setAttribute('height', h); f.setAttribute('color-interpolation-filters', 'sRGB');
+    const im = document.createElementNS(NS, 'feImage'); im.setAttribute('href', lensMap(w, h, r, bevel)); im.setAttribute('x', 0); im.setAttribute('y', 0); im.setAttribute('width', w); im.setAttribute('height', h); im.setAttribute('result', 'm');
+    const dm = document.createElementNS(NS, 'feDisplacementMap'); dm.setAttribute('in', 'SourceGraphic'); dm.setAttribute('in2', 'm'); dm.setAttribute('scale', scale); dm.setAttribute('xChannelSelector', 'R'); dm.setAttribute('yChannelSelector', 'G');
+    f.append(im, dm); defs.appendChild(f);
+  };
+  const build = () => {
+    defs.textContent = '';
+    const tb = $('#tabSwipe').parentElement.getBoundingClientRect();
+    make('lgBar', Math.round(tb.width), Math.round(tb.height), Math.round(tb.height / 2), 22, 34);
+    make('lgBig', 68, 68, 34, 20, 30); make('lgMid', 50, 50, 25, 16, 24); make('lgSm', 42, 42, 21, 14, 20);
+    document.documentElement.classList.add('lg');
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(build));
+})();
 </script>
 </body>
 </html>
