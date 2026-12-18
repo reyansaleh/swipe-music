@@ -190,6 +190,14 @@
   .links { margin-top:22px; padding:0 4px; }
   #hint { margin:18px 4px 0; }
   body { padding-bottom:calc(140px + env(safe-area-inset-bottom)); }
+
+  /* ---- bigger progress line with the times at its ends, drag to scrub ---- */
+  .bar { height:10px; border-radius:10px; margin:26px 4px 0; touch-action:none; }
+  .bar > div { border-radius:10px; box-shadow:none; }
+  .bar > div::after { width:22px; height:22px; right:-11px; margin-top:-11px; box-shadow:0 2px 8px rgba(0,0,0,.55); }
+  .bar::before { inset:-18px -8px; }
+  .links { justify-content:flex-end; }
+  .times { display:flex; justify-content:space-between; margin:12px 4px 0; font:600 15px/1 var(--disp); font-variant-numeric:tabular-nums; color:var(--dim); }
   @media (prefers-reduced-motion:reduce) { .vinyl, .taste .dot, .chip { animation:none; } }
 </style>
 </head>
@@ -233,14 +241,15 @@
     <div class="meta">
       <div><div id="title">&nbsp;</div><div id="artist">&nbsp;</div><div id="why"></div></div>
     </div>
-    <div class="bar"><div id="prog"></div></div>
+    <div class="bar" id="bar"><div id="prog"></div></div>
+    <div class="times"><span id="tl">0:00</span><span id="tr">-0:30</span></div>
     <div class="acts">
       <button class="round sm" id="undo" aria-label="Undo" disabled>&#8630;</button>
       <button class="round" id="nope" aria-label="Skip">&#10005;</button>
       <button class="round" id="like" aria-label="Keep">&#9829;</button>
       <button class="round sm" id="pp" aria-label="Pause">&#10074;&#10074;</button>
     </div>
-    <div class="links"><span class="muted" id="time">0:00 / 0:30</span><a id="full" target="_blank" rel="noopener">Full song &#8599;</a></div>
+    <div class="links"><span class="muted hide" id="time"></span><a id="full" target="_blank" rel="noopener">Full song &#8599;</a></div>
     <p class="muted" id="hint">Swipe or use &larr; &rarr;. Previews are 30 s; "Full song" opens it on YouTube.</p>
   </section>
 
@@ -581,7 +590,13 @@ addEventListener('keydown', e => {
 });
 
 $('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#prog').style.width = (a.duration ? a.currentTime / a.duration * 100 : 0) + '%'; });
-$('.bar').addEventListener('click', e => { const a = $('#au'), r = e.currentTarget.getBoundingClientRect(); if (a.duration) a.currentTime = a.duration * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); });
+(() => {
+  const bar = $('#bar'); let drag = false;
+  const seek = e => { const a = $('#au'), r = bar.getBoundingClientRect(); if (a.duration) a.currentTime = a.duration * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  bar.addEventListener('pointerdown', e => { drag = true; bar.setPointerCapture(e.pointerId); seek(e); });
+  bar.addEventListener('pointermove', e => { if (drag) seek(e); });
+  bar.addEventListener('pointerup', () => drag = false); bar.addEventListener('pointercancel', () => drag = false);
+})();
 function mediaSession(t) {   // lock screen / control centre shows the song and works with play, pause and the skip buttons
   if (!('mediaSession' in navigator)) return;
   try {
@@ -616,7 +631,7 @@ $('#pp').addEventListener('click', () => { const a = $('#au'); a.paused ? a.play
 const playVis = on => $('#vinyl').classList.toggle('on', on);
 $('#au').addEventListener('play', () => { $('#pp').textContent = '❚❚'; $('#pp').setAttribute('aria-label', 'Pause'); playVis(true); });
 $('#au').addEventListener('pause', () => { $('#pp').textContent = '▶'; $('#pp').setAttribute('aria-label', 'Play'); playVis(false); });
-$('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#time').textContent = fmt(a.currentTime) + ' / ' + fmt(a.duration || 30); });
+$('#au').addEventListener('timeupdate', () => { const a = $('#au'), d = a.duration || 30; $('#time').textContent = fmt(a.currentTime) + ' / ' + fmt(d); $('#tl').textContent = fmt(a.currentTime); $('#tr').textContent = '-' + fmt(Math.max(0, d - a.currentTime)); });
 $('#nope').addEventListener('click', () => decide(false));
 $('#back').addEventListener('click', () => { $('#au').pause(); playing = false; $('#status').textContent = ''; tab(false); });
 $('#forget').addEventListener('click', () => {
