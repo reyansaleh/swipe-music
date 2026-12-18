@@ -303,7 +303,7 @@ function accent() {
 $('#art').addEventListener('load', accent);
 $('#art').addEventListener('error', () => { if ($('#art').crossOrigin) { $('#art').crossOrigin = null; $('#art').src = cur ? cur.art : ''; } });
 
-const LS = { seen:'swipe.seen', kept:'swipe.kept', seeds:'swipe.seeds', taste:'swipe.taste' };
+const LS = { seen:'swipe.seen', kept:'swipe.kept', seeds:'swipe.seeds', taste:'swipe.taste2' };   // swipe.taste (v1) mixed every genre together, so it is no longer used
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -311,7 +311,11 @@ let seen = new Set(load(LS.seen, [])), kept = load(LS.kept, []), queue = [], poo
 
 // What the app learns from your swipes: a score per artist (keep +2, skip -1), kept artists lift their neighbours a little.
 // Stored on this device only. s: artist id -> score, nm: id -> name, n: swipes so far.
-let taste = load(LS.taste, { s:{}, nm:{}, n:0 });
+// One separate taste per mood, so what you keep in one genre never changes another.
+const tasteAll = load(LS.taste, {});
+const tasteFor = m => tasteAll[m] || (tasteAll[m] = { s:{}, nm:{}, n:0 });
+const saveTaste = () => save(LS.taste, tasteAll);
+let taste = tasteFor('Custom');
 const score = id => (id != null && taste.s[id]) || 0;
 const bump = (id, d) => { if (id != null) taste.s[id] = Math.max(-6, Math.min(12, (taste.s[id] || 0) + d)); };
 const tired = id => score(id) <= -3;                    // skipped a few times: stop showing them
@@ -321,7 +325,7 @@ function learn(t, keep) {
   taste.n++; taste.nm[t.artistId] = t.artist;
   bump(t.artistId, keep ? 2 : -1);
   if (keep) for (const sd of kin.get(t.artistId) || []) { bump(sd, .6); for (const sb of sibs.get(sd) || []) bump(sb, .25); }
-  save(LS.taste, taste);
+  saveTaste();
   queue = queue.filter(q => !tired(q.artistId)).sort((a, b) => (score(b.artistId) + Math.random()) - (score(a.artistId) + Math.random()));
   pool = pool.filter(a => !tired(a.id)).sort((a, b) => lean(b) - lean(a));
 }
@@ -418,7 +422,7 @@ function refreshTaste() {
   const el = $('#taste');
   if (taste.n < 8) { el.innerHTML = '<span class="dot"></span>Swipe a few. It learns what you like.'; return; }
   const top = Object.entries(taste.s).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([id]) => taste.nm[id]).filter(Boolean);
-  el.textContent = ''; const d = document.createElement('span'); d.className = 'dot'; el.append(d, `Tuned by ${taste.n} swipes`);
+  el.textContent = ''; const d = document.createElement('span'); d.className = 'dot'; el.append(d, `Tuned by ${taste.n} swipes in ${curMood}`);
   if (top.length) { el.append(' · leaning '); const b = document.createElement('b'); b.textContent = top.join(', '); el.append(b); }
 }
 function show(t) {
@@ -461,7 +465,7 @@ function undo() {
   const { t, keep } = last; last = null; $('#undo').disabled = true;
   seen.delete(t.id); save(LS.seen, [...seen]);
   if (keep) { kept.pop(); save(LS.kept, kept); renderSaved(); }
-  taste.n = Math.max(0, taste.n - 1); bump(t.artistId, keep ? -2 : 1); save(LS.taste, taste);
+  taste.n = Math.max(0, taste.n - 1); bump(t.artistId, keep ? -2 : 1); saveTaste();
   if (cur) queue.unshift(cur);
   show(t);
 }
@@ -612,6 +616,7 @@ $('#au').addEventListener('ended', () => $('#au').play().catch(() => {}));   // 
 let curMood = 'Custom', likedView = 'All', vibesFor = {};
 async function startWith(seeds, remember = true, mood = 'Custom') {
   curMood = mood; likedView = mood;
+  taste = tasteFor(mood); kin.clear(); sibs.clear(); usedArtists.clear(); last = null; $('#undo').disabled = true;   // each mood starts with its own taste and a clean pool
   cur = null; $('#au').pause(); $('#au').removeAttribute('src'); $('#title').textContent = 'Loading…'; $('#artist').textContent = '';   // no stale song while the new mood loads
   unlock();
   if (!seeds.length) { $('#status').textContent = 'Add at least one artist.'; return; }
@@ -635,8 +640,8 @@ $('#au').addEventListener('timeupdate', () => { const a = $('#au'), d = a.durati
 $('#nope').addEventListener('click', () => decide(false));
 $('#back').addEventListener('click', () => { $('#au').pause(); playing = false; $('#status').textContent = ''; tab(false); });
 $('#forget').addEventListener('click', () => {
-  if (!confirm('Forget what the app learned from your swipes?')) return;
-  taste = { s: {}, nm: {}, n: 0 }; save(LS.taste, taste);
+  if (!confirm('Forget what the app learned from your swipes in every mood?')) return;
+  for (const k of Object.keys(tasteAll)) delete tasteAll[k]; taste = tasteFor(curMood); saveTaste();
 });
 $('#copy').addEventListener('click', () => {
   const text = kept.filter(k => likedView === 'All' || moodOf(k) === likedView).map(asSong).map(k => k.artist + ' - ' + k.title).join('\n');
