@@ -8,70 +8,120 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: dark; --bg:#0d0f14; --card:#171b24; --line:#262c38; --txt:#f2f4f8; --dim:#98a2b3; --yes:#2ecc71; --no:#ff4d4d; }
+  :root { color-scheme: dark; --bg:#08070a; --card:#131116; --line:#26222b; --txt:#f4efe9; --dim:#9a929f; --yes:#7dffc2; --no:#ff5470; --hot:#ff3b57; --disp:'Bricolage Grotesque','DM Sans',system-ui,sans-serif; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { overscroll-behavior:none; }
-  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;
-         min-height:100dvh; display:flex; flex-direction:column; align-items:center; padding:16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
-  h1 { font-size:20px; margin:4px 0 14px; letter-spacing:.3px; }
-  .wrap { width:100%; max-width:420px; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 'DM Sans',-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+         min-height:100dvh; display:flex; flex-direction:column; align-items:center; overflow-x:hidden;
+         padding:14px calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
+  /* ambient glow from the album art, crossfading behind everything */
+  .amb { position:fixed; inset:-20%; z-index:-1; background-size:cover; background-position:center; filter:blur(70px) saturate(1.7) brightness(.55); opacity:0; transition:opacity 1.1s ease; transform:scale(1.2); }
+  .amb.on { opacity:.9; }
+  body::after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(120% 70% at 50% 0%, transparent 0%, rgba(8,7,10,.55) 60%, var(--bg) 100%); }
+  body.glow-yes::before, body.glow-no::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; transition:opacity .2s; }
+  body.glow-yes::before { background:radial-gradient(80% 50% at 100% 50%, rgba(125,255,194,.28), transparent 70%); }
+  body.glow-no::before { background:radial-gradient(80% 50% at 0% 50%, rgba(255,84,112,.28), transparent 70%); }
+  .wrap { width:100%; max-width:430px; }
+  .top { display:flex; align-items:center; justify-content:space-between; margin:2px 0 14px; }
+  h1 { font:800 26px/1 var(--disp); letter-spacing:-.04em; margin:0; }
+  h1 i { font-style:normal; color:var(--hot); }
   textarea, input, button { font:inherit; color:var(--txt); }
-  textarea { width:100%; min-height:92px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; resize:vertical; }
-  .btn { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 18px; cursor:pointer; }
-  .btn:hover { border-color:#3a455c; }
-  .chips { display:flex; flex-wrap:wrap; gap:10px; }
-  .chip { flex:1 1 calc(50% - 10px); min-height:64px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; font-weight:800; cursor:pointer; text-align:left; }
-  .chip small { display:block; font-weight:500; color:var(--dim); font-size:12px; margin-top:3px; }
-  .chip:active { border-color:#2b63ff; }
-  .chips.small .chip { flex:0 0 auto; min-height:0; padding:8px 14px; font-weight:700; border-radius:20px; }
-  .chips.small .chip.on { background:#2b63ff; border-color:#2b63ff; }
-  .btn.primary { background:#2b63ff; border-color:#2b63ff; font-weight:700; width:100%; margin-top:10px; }
+  textarea { width:100%; min-height:92px; background:rgba(19,17,22,.8); border:1px solid var(--line); border-radius:16px; padding:12px; resize:vertical; }
+  .btn { background:rgba(19,17,22,.8); border:1px solid var(--line); border-radius:999px; padding:11px 18px; cursor:pointer; transition:transform .12s, border-color .15s; }
+  .btn:active { transform:scale(.96); }
+  .btn:hover { border-color:#4a4252; }
+  .chips { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .chip { position:relative; overflow:hidden; min-height:96px; border:1px solid rgba(255,255,255,.08); border-radius:20px; padding:14px; font:800 18px/1.1 var(--disp); letter-spacing:-.02em; cursor:pointer; text-align:left; color:#fff;
+          background:linear-gradient(155deg, hsl(var(--h) 55% 24%), hsl(calc(var(--h) + 40) 45% 10%)); transition:transform .15s; display:flex; flex-direction:column; justify-content:flex-end; }
+  .chip::before { content:""; position:absolute; width:90px; height:90px; right:-24px; top:-24px; border-radius:50%; background:hsl(var(--h) 80% 60% / .35); filter:blur(18px); }
+  .chip small { display:block; font:500 12px/1.3 'DM Sans',sans-serif; letter-spacing:0; opacity:.7; margin-top:5px; position:relative; }
+  .chip:active { transform:scale(.97); }
+  .chips.small { display:flex; flex-wrap:wrap; }
+  .chips.small .chip { min-height:0; padding:8px 14px; font:700 14px var(--disp); border-radius:999px; background:rgba(19,17,22,.8); display:block; }
+  .chips.small .chip::before { display:none; }
+  .chips.small .chip.on { background:var(--txt); color:#111; border-color:var(--txt); }
+  .btn.primary { background:var(--txt); color:#111; border-color:var(--txt); font-weight:800; width:100%; margin-top:10px; font-family:var(--disp); }
   .row { display:flex; gap:10px; align-items:center; }
   .muted { color:var(--dim); font-size:13px; }
-  /* card */
-  #card { position:relative; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:16px; touch-action:pan-y; user-select:none; }
-  #art { width:100%; aspect-ratio:1; border-radius:16px; background:#0a0c10; object-fit:cover; display:block; }
-  #title { font-size:21px; font-weight:800; margin:14px 0 2px; }
-  #artist { color:var(--dim); }
-  #stamp { position:absolute; top:28px; left:28px; font-size:30px; font-weight:900; padding:6px 14px; border-radius:12px; border:4px solid; opacity:0; transform:rotate(-12deg); }
-  .bar { height:6px; background:#0a0c10; border-radius:6px; overflow:hidden; margin-top:14px; }
-  .bar > div { height:100%; width:0; background:#2b63ff; }
-  .ctrl { display:flex; align-items:center; gap:12px; margin-top:12px; }
-  .ctrl #pp { width:56px; font-size:18px; padding:12px 0; }
-  .ctrl #time { flex:1; font-variant-numeric:tabular-nums; }
-  .ctrl #full { text-decoration:none; padding:12px 14px; font-weight:700; }
-  .acts { display:flex; gap:12px; margin-top:14px; }
-  .acts .btn { flex:1; font-weight:800; font-size:17px; padding:16px 0; }
-  #nope { color:var(--no); } #like { color:var(--yes); }
-  .tabs { display:flex; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px; margin-bottom:16px; }
-  .tab { flex:1; background:none; border:0; border-radius:10px; padding:10px; font-weight:700; color:var(--dim); cursor:pointer; }
-  .tab.on { background:#2b63ff; color:#fff; }
-  .badge { display:inline-block; min-width:22px; padding:1px 7px; margin-left:4px; border-radius:20px; background:rgba(255,255,255,.15); font-size:12px; }
-  .link { background:none; border:0; color:var(--dim); padding:0 0 10px; cursor:pointer; font-weight:600; }
+  /* player */
+  .taste { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim); margin:0 2px 10px; min-height:18px; }
+  .taste b { color:var(--txt); font-weight:700; }
+  .taste .dot { width:7px; height:7px; border-radius:50%; background:var(--yes); box-shadow:0 0 10px var(--yes); flex:none; animation:pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity:.35; } }
+  .stage { position:relative; padding-right:15%; }
+  .ghost { position:absolute; left:0; right:15%; top:0; aspect-ratio:1; border-radius:26px; background-size:cover; background-position:center; transform:scale(.93) translateY(14px); filter:brightness(.4) blur(1px); opacity:.9; z-index:0; transition:opacity .3s; }
+  .vinyl { position:absolute; right:0; top:6%; width:88%; aspect-ratio:1; border-radius:50%; z-index:0;
+           background:radial-gradient(circle, #1a1719 0 20%, transparent 20.5%), repeating-radial-gradient(circle, #0c0b0d 0 2px, #171417 2px 4px);
+           box-shadow:0 18px 40px rgba(0,0,0,.6); animation:spin 3.6s linear infinite; animation-play-state:paused; transition:transform .5s cubic-bezier(.2,.9,.3,1); }
+  .vinyl.on { animation-play-state:running; }
+  .vinyl::before { content:""; position:absolute; inset:0; border-radius:50%; background:conic-gradient(from 20deg, transparent 0 50deg, rgba(255,255,255,.1) 70deg, transparent 95deg 200deg, rgba(255,255,255,.07) 235deg, transparent 260deg); }
+  .vinyl .lab { position:absolute; inset:34%; border-radius:50%; background-size:cover; background-position:center; box-shadow:0 0 0 3px #0c0b0d; }
+  .vinyl .lab::after { content:""; position:absolute; inset:44%; border-radius:50%; background:var(--bg); }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #card { position:relative; z-index:2; touch-action:pan-y; user-select:none; border-radius:26px; will-change:transform; }
+  #art { width:100%; aspect-ratio:1; border-radius:26px; background:#0d0c0f; object-fit:cover; display:block; box-shadow:0 24px 60px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.06); pointer-events:none; }
+  #shine { position:absolute; inset:0; border-radius:26px; pointer-events:none; background:linear-gradient(115deg, transparent 30%, rgba(255,255,255,.16) 48%, transparent 62%); mix-blend-mode:overlay; opacity:0; }
+  #stamp { position:absolute; top:22px; font:800 34px var(--disp); letter-spacing:.02em; padding:4px 14px; border-radius:12px; border:4px solid; opacity:0; backdrop-filter:blur(6px); background:rgba(0,0,0,.25); }
+  .meta { margin:18px 4px 0; display:flex; align-items:flex-end; gap:12px; }
+  .meta > div:first-child { flex:1; min-width:0; }
+  #title { font:800 27px/1.05 var(--disp); letter-spacing:-.03em; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  #artist { color:var(--dim); font-weight:500; margin-top:4px; }
+  #why { font-size:12px; color:var(--dim); margin-top:8px; }
+  #why b { color:var(--txt); font-weight:700; }
+  .eq { display:flex; align-items:flex-end; gap:3px; height:24px; padding-bottom:4px; }
+  .eq i { width:4px; height:30%; border-radius:2px; background:var(--txt); animation:eq .9s ease-in-out infinite; animation-play-state:paused; }
+  .eq.on i { animation-play-state:running; }
+  .eq i:nth-child(2) { animation-delay:-.3s; } .eq i:nth-child(3) { animation-delay:-.6s; } .eq i:nth-child(4) { animation-delay:-.15s; } .eq i:nth-child(5) { animation-delay:-.45s; }
+  @keyframes eq { 0%,100% { height:25%; } 50% { height:100%; } }
+  .bar { height:3px; background:rgba(255,255,255,.1); border-radius:3px; overflow:hidden; margin:16px 4px 0; }
+  .bar > div { height:100%; width:0; background:var(--txt); border-radius:3px; }
+  .acts { display:flex; align-items:center; justify-content:center; gap:22px; margin-top:20px; }
+  .round { width:68px; height:68px; border-radius:50%; border:1px solid var(--line); background:rgba(19,17,22,.85); font-size:26px; cursor:pointer; display:grid; place-items:center; transition:transform .12s, background .15s, box-shadow .2s; }
+  .round:active { transform:scale(.88); }
+  #nope { color:var(--no); } #nope:hover { box-shadow:0 0 28px rgba(255,84,112,.35); }
+  #like { color:var(--yes); } #like:hover { box-shadow:0 0 28px rgba(125,255,194,.35); }
+  .round.sm { width:50px; height:50px; font-size:16px; }
+  .links { display:flex; justify-content:space-between; align-items:center; margin-top:16px; }
+  .links a { color:var(--dim); text-decoration:none; font-size:13px; font-weight:700; }
+  .burst { position:fixed; width:9px; height:9px; border-radius:50%; pointer-events:none; z-index:20; }
+  .tabs { display:flex; gap:2px; background:rgba(19,17,22,.8); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .tab { background:none; border:0; border-radius:999px; padding:8px 16px; font-weight:700; color:var(--dim); cursor:pointer; font-size:14px; }
+  .tab.on { background:var(--txt); color:#111; }
+  .badge { display:inline-block; min-width:20px; padding:0 6px; margin-left:4px; border-radius:20px; background:rgba(255,255,255,.18); font-size:12px; }
+  .tab.on .badge { background:rgba(0,0,0,.12); }
+  .link { background:none; border:0; color:var(--dim); padding:0 0 10px; cursor:pointer; font-weight:700; }
   #likedList { list-style:none; margin:0; padding:0; }
   #likedList li { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
-  #likedList img, #likedList .noart { width:52px; height:52px; border-radius:10px; object-fit:cover; background:#0a0c10; flex:none; }
-  #likedList .meta { flex:1; min-width:0; }
-  #likedList .t { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #likedList img, #likedList .noart { width:54px; height:54px; border-radius:12px; object-fit:cover; background:#0d0c0f; flex:none; }
+  #likedList .meta { flex:1; min-width:0; margin:0; display:block; }
+  #likedList .t { font:700 16px var(--disp); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #likedList .a { color:var(--dim); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #likedList .rm { background:none; border:0; color:var(--dim); font-size:20px; padding:8px; cursor:pointer; }
   .hide { display:none !important; }
+  .lead { font:800 30px/1.05 var(--disp); letter-spacing:-.04em; margin:6px 2px 16px; }
+  .lead span { color:var(--dim); font-weight:500; }
+  @media (prefers-reduced-motion:reduce) { .vinyl, .eq i, .taste .dot { animation:none; } }
 </style>
 </head>
 <body>
+<div class="amb" id="ambA"></div><div class="amb" id="ambB"></div>
 <div class="wrap">
-  <h1>Swipe Music</h1>
-  <nav class="tabs">
-    <button class="tab on" id="tabSwipe">Swipe</button>
-    <button class="tab" id="tabLiked">Liked <span id="count" class="badge">0</span></button>
-  </nav>
+  <div class="top">
+    <h1>swipe<i>.</i></h1>
+    <nav class="tabs">
+      <button class="tab on" id="tabSwipe">Swipe</button>
+      <button class="tab" id="tabLiked">Liked <span id="count" class="badge">0</span></button>
+    </nav>
+  </div>
 
   <section id="setup">
     <div id="moodBox" class="hide">
-      <p class="muted">Pick a mood. You get new artists that sound like your playlist.</p>
+      <p class="lead">What's the <span>mood?</span></p>
       <div id="moods" class="chips"></div>
-      <p class="muted" style="margin-top:18px">Or type your own artists, one per line:</p>
+      <p class="muted" style="margin-top:20px">Or type your own artists, one per line:</p>
     </div>
     <p class="muted" id="intro">Paste a few artists or songs you already love, one per line. The app finds similar tracks, plays a 30-second preview, and you keep the ones you like.</p>
     <textarea id="seeds" placeholder="Drake&#10;SZA&#10;Travis Scott"></textarea>
@@ -80,24 +130,29 @@
   </section>
 
   <section id="player" class="hide">
-    <button class="link" id="back">← Moods</button>
-    <div id="card">
-      <div id="stamp"></div>
-      <img id="art" alt="">
-      <div id="title">&nbsp;</div>
-      <div id="artist">&nbsp;</div>
-      <div class="bar"><div id="prog"></div></div>
+    <button class="link" id="back">&larr; Moods</button>
+    <div class="taste" id="taste"></div>
+    <div class="stage">
+      <div class="ghost" id="ghost"></div>
+      <div class="vinyl" id="vinyl"><div class="lab" id="lab"></div></div>
+      <div id="card">
+        <img id="art" alt="">
+        <div id="shine"></div>
+        <div id="stamp"></div>
+      </div>
     </div>
-    <div class="ctrl">
-      <button class="btn" id="pp" aria-label="Pause">❚❚</button>
-      <span class="muted" id="time">0:00 / 0:30</span>
-      <a class="btn" id="full" target="_blank" rel="noopener">Full song ↗</a>
+    <div class="meta">
+      <div><div id="title">&nbsp;</div><div id="artist">&nbsp;</div><div id="why"></div></div>
+      <div class="eq" id="eq"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
+    <div class="bar"><div id="prog"></div></div>
     <div class="acts">
-      <button class="btn" id="nope">✕ Skip</button>
-      <button class="btn" id="like">♥ Keep</button>
+      <button class="round" id="nope" aria-label="Skip">&#10005;</button>
+      <button class="round sm" id="pp" aria-label="Pause">&#10074;&#10074;</button>
+      <button class="round" id="like" aria-label="Keep">&#9829;</button>
     </div>
-    <p class="muted" id="hint">Swipe or use ← →. Previews are 30 s; "Full song" opens it on YouTube.</p>
+    <div class="links"><span class="muted" id="time">0:00 / 0:30</span><a id="full" target="_blank" rel="noopener">Full song &#8599;</a></div>
+    <p class="muted" id="hint">Swipe or use &larr; &rarr;. Previews are 30 s; "Full song" opens it on YouTube.</p>
   </section>
 
   <section id="liked" class="hide">
@@ -112,8 +167,8 @@
     </div>
     <ul id="likedList"></ul>
     <p class="muted" id="empty">Nothing yet. Swipe right on songs you like.</p>
-    <div class="row" style="margin-top:14px"><button class="btn" id="backup">Back up</button><button class="btn" id="clear">Clear all</button></div>
-    <p class="muted">Back up saves every liked song to a file on your phone. To restore, open it, copy everything, and use Paste.</p>
+    <div class="row" style="margin-top:14px"><button class="btn" id="backup">Back up</button><button class="btn" id="clear">Clear all</button><button class="btn" id="forget">Reset taste</button></div>
+    <p class="muted">Back up saves every liked song to a file on your phone. To restore, open it, copy everything, and use Paste. Reset taste makes the app forget what it learned from your swipes.</p>
   </section>
 
   <p class="muted" style="margin-top:22px">Previews from Deezer. Nothing is sent anywhere else.</p>
@@ -131,11 +186,28 @@ function unlock() {   // iOS/Android block audio that didn't start from a tap: p
   unlocked = true;
 }
 addEventListener('pointerdown', unlock, { once: true });
-const LS = { seen:'swipe.seen', kept:'swipe.kept', seeds:'swipe.seeds' };
+const LS = { seen:'swipe.seen', kept:'swipe.kept', seeds:'swipe.seeds', taste:'swipe.taste' };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 let seen = new Set(load(LS.seen, [])), kept = load(LS.kept, []), queue = [], pool = [], cur = null, busy = false;
+
+// What the app learns from your swipes: a score per artist (keep +2, skip -1), kept artists lift their neighbours a little.
+// Stored on this device only. s: artist id -> score, nm: id -> name, n: swipes so far.
+let taste = load(LS.taste, { s:{}, nm:{}, n:0 });
+const score = id => (id != null && taste.s[id]) || 0;
+const bump = (id, d) => { if (id != null) taste.s[id] = Math.max(-6, Math.min(12, (taste.s[id] || 0) + d)); };
+const tired = id => score(id) <= -3;                    // skipped a few times: stop showing them
+const kin = new Map(), sibs = new Map();               // kin: related id -> [seed ids that led to it]; sibs: seed id -> [related ids]
+const lean = a => score(a.id) * 1.2 + Math.random() * 1.6;   // taste first, a little luck so it never gets stale
+function learn(t, keep) {
+  taste.n++; taste.nm[t.artistId] = t.artist;
+  bump(t.artistId, keep ? 2 : -1);
+  if (keep) for (const sd of kin.get(t.artistId) || []) { bump(sd, .6); for (const sb of sibs.get(sd) || []) bump(sb, .25); }
+  save(LS.taste, taste);
+  queue = queue.filter(q => !tired(q.artistId)).sort((a, b) => (score(b.artistId) + Math.random()) - (score(a.artistId) + Math.random()));
+  pool = pool.filter(a => !tired(a.id)).sort((a, b) => lean(b) - lean(a));
+}
 
 // Deezer has no CORS header for a local file, so ask for JSONP instead.
 let cbN = 0;
@@ -166,37 +238,81 @@ async function buildPool(seeds) {
   }));
   const mine = [], votes = new Map();
   for (const { self, rel } of lists) {
+    if (self) taste.nm[self.id] = self.name;
     if (self && !usedArtists.has(self.id)) { usedArtists.add(self.id); mine.push({ ...self, deep: true }); }   // your own artists: songs you don't have yet
     for (const r of rel) {
-      if (usedArtists.has(r.id) || never.has(r.name.toLowerCase())) continue;
-      const v = votes.get(r.id); v ? v.n++ : votes.set(r.id, { r, n: 1 });
+      if (self) { (kin.get(r.id) || kin.set(r.id, []).get(r.id)).push(self.id); (sibs.get(self.id) || sibs.set(self.id, []).get(self.id)).push(r.id); }
+      if (usedArtists.has(r.id) || never.has(r.name.toLowerCase()) || tired(r.id)) continue;
+      const v = votes.get(r.id); v ? (v.n++, self && v.from.push(self.name)) : votes.set(r.id, { r, n: 1, from: self ? [self.name] : [] });
     }
   }
-  // new artists similar to several of yours at once stay on-mood; one-off matches (e.g. pop acts near Rihanna) go last
-  const fresh = shuffle([...votes.values()]).sort((x, y) => y.n - x.n).map(v => (usedArtists.add(v.r.id), v.r));
-  shuffle(mine);
+  // new artists similar to several of yours at once stay on-mood; what you keep pushes its neighbours up, what you skip sinks
+  const fresh = [...votes.values()].map(v => ({ v, k: v.n + score(v.r.id) * .8 + Math.random() * 1.4 })).sort((x, y) => y.k - x.k)
+    .map(({ v }) => (usedArtists.add(v.r.id), { ...v.r, from: v.from.slice(0, 2) }));
+  shuffle(mine); mine.sort((a, b) => lean(b) - lean(a));
   const out = [];
   while (mine.length || fresh.length) { if (mine.length) out.push(mine.shift()); out.push(...fresh.splice(0, 2)); }   // ~1 of yours, 2 new
   return out;
 }
 
 /** Top tracks of the next artist in the pool, minus anything already swiped. */
+let vibeTick = 0;
+/** A song pulled from a mood playlist (e.g. "dark rnb"): finds songs by feel, not just by who sounds similar. */
+async function vibeSongs(q) {
+  const pl = await api('search/playlist?q=' + encodeURIComponent(q) + '&limit=8');
+  const lists = (pl.data || []).filter(p => p.nb_tracks >= 20);
+  if (!lists.length) return [];
+  const p = lists[Math.floor(Math.random() * Math.min(5, lists.length))];
+  const tr = await api('playlist/' + p.id + '/tracks?limit=60');
+  return shuffle((tr.data || []).filter(t => t.preview && t.artist && !seen.has(t.id) && !never.has(t.artist.name.toLowerCase()) && !tired(t.artist.id) && !inPlaylist(t, t.artist.name))).slice(0, 3)
+    .map(t => ({ id: t.id, title: t.title_short || t.title, artist: t.artist.name, artistId: t.artist.id, art: (t.album && t.album.cover_big) || (t.artist && t.artist.picture_big), preview: t.preview, kind: 'vibe', vibe: q }));
+}
 async function refill() {
   while (queue.length < 6 && (pool.length || rest.length)) {
+    const vibes = vibesFor[curMood];
+    if (vibes && vibes.length && ++vibeTick % 3 === 0) {
+      try { queue.push(...await vibeSongs(vibes[Math.floor(Math.random() * vibes.length)])); } catch {}
+      if (queue.length >= 6) break;
+    }
     if (!pool.length) { pool = await buildPool(rest.splice(0, 5)); continue; }
     const a = pool.shift();
-    const top = await api('artist/' + a.id + '/top?limit=' + (a.deep ? 30 : 8));   // dig past the hits for artists you already know
-    const fresh = shuffle((top.data || []).filter(t => t.preview && !seen.has(t.id) && !inPlaylist(t, a.name))).slice(0, a.deep ? 3 : 2);
-    for (const t of fresh) queue.push({ id: t.id, title: t.title_short || t.title, artist: a.name, art: (t.album && t.album.cover_big) || a.picture_big, preview: t.preview });
+    if (tired(a.id)) continue;
+    const top = await api('artist/' + a.id + '/top?limit=' + (a.deep || score(a.id) >= 2 ? 30 : 8));   // dig past the hits for artists you already know or keep
+    const fresh = shuffle((top.data || []).filter(t => t.preview && !seen.has(t.id) && !inPlaylist(t, a.name))).slice(0, (a.deep ? 3 : 2) + (score(a.id) >= 2 ? 1 : 0));
+    for (const t of fresh) queue.push({ id: t.id, title: t.title_short || t.title, artist: a.name, artistId: a.id, art: (t.album && t.album.cover_big) || a.picture_big, preview: t.preview, kind: a.deep ? 'yours' : 'new', from: a.from || [] });
     shuffle(queue);
   }
 }
 
+let ambOn = 'A';
+function ambient(url) {
+  const nxt = ambOn === 'A' ? 'B' : 'A', n = $('#amb' + nxt), o = $('#amb' + ambOn);
+  n.style.backgroundImage = url ? `url("${url}")` : 'none'; n.classList.add('on'); o.classList.remove('on'); ambOn = nxt;
+}
+function why(t) {
+  const w = $('#why'); w.textContent = '';
+  const put = (pre, name) => { w.append(pre); const b = document.createElement('b'); b.textContent = name; w.append(b); };
+  if (t.kind === 'yours') w.append('One of your artists');
+  else if (t.kind === 'vibe') put('From a mood playlist: ', t.vibe);
+  else if (t.from && t.from.length) put('Because you like ', t.from.join(' + '));
+  else w.append('New find');
+}
+function refreshTaste() {
+  const el = $('#taste');
+  if (taste.n < 8) { el.innerHTML = '<span class="dot"></span>Swipe a few. It learns what you like.'; return; }
+  const top = Object.entries(taste.s).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([id]) => taste.nm[id]).filter(Boolean);
+  el.textContent = ''; const d = document.createElement('span'); d.className = 'dot'; el.append(d, `Tuned by ${taste.n} swipes`);
+  if (top.length) { el.append(' · leaning '); const b = document.createElement('b'); b.textContent = top.join(', '); el.append(b); }
+}
 function show(t) {
   cur = t;
   $('#art').src = t.art || '';
+  $('#lab').style.backgroundImage = t.art ? `url("${t.art}")` : 'none';
+  ambient(t.art);
+  const nx = queue[0]; $('#ghost').style.backgroundImage = nx && nx.art ? `url("${nx.art}")` : 'none';
   $('#title').textContent = t.title;
   $('#artist').textContent = t.artist;
+  why(t); refreshTaste();
   $('#au').src = t.preview;
   $('#full').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(t.artist + ' ' + t.title);
   $('#au').play().catch(() => { $('#hint').textContent = 'Tap the card to play.'; });
@@ -219,16 +335,24 @@ async function next() {
 function decide(keep) {
   if (!cur) return;
   seen.add(cur.id); save(LS.seen, [...seen].slice(-4000));
+  learn(cur, keep);
+  if (navigator.vibrate) navigator.vibrate(keep ? [10, 40, 10] : 8);
+  if (keep) burst();
   if (keep) { kept.push({ artist: cur.artist, title: cur.title, art: cur.art, mood: curMood }); save(LS.kept, kept); renderSaved(); }
   fling(keep ? 1 : -1);
 }
 
 function fling(dir) {
-  const c = $('#card');
-  c.style.transition = 'transform .25s ease, opacity .25s ease';
-  c.style.transform = `translateX(${dir * 420}px) rotate(${dir * 14}deg)`;
+  const c = $('#card'), v = $('#vinyl');
+  c.style.transition = 'transform .32s cubic-bezier(.3,.1,.3,1), opacity .32s ease';
+  c.style.transform = `translateX(${dir * 520}px) translateY(-30px) rotate(${dir * 18}deg)`;
   c.style.opacity = '0';
-  setTimeout(() => { c.style.transition = ''; c.style.transform = ''; c.style.opacity = ''; stamp(0); next(); }, 230);
+  v.style.transform = `translateX(${dir * 60}px)`; v.style.opacity = '0';
+  setTimeout(() => {
+    c.style.transition = 'none'; c.style.transform = 'scale(.94)'; c.style.opacity = '0'; v.style.transition = 'none'; v.style.transform = ''; v.style.opacity = '';
+    stamp(0); document.body.classList.remove('glow-yes', 'glow-no');
+    next().then(() => requestAnimationFrame(() => { c.style.transition = 'transform .4s cubic-bezier(.2,.9,.3,1.2), opacity .25s'; c.style.transform = ''; c.style.opacity = ''; v.style.transition = ''; }));
+  }, 300);
 }
 
 function stamp(dx) {
@@ -236,7 +360,19 @@ function stamp(dx) {
   s.style.opacity = k;
   s.textContent = dx > 0 ? 'KEEP' : 'SKIP';
   s.style.color = s.style.borderColor = dx > 0 ? 'var(--yes)' : 'var(--no)';
-  s.style.left = dx > 0 ? '28px' : 'auto'; s.style.right = dx > 0 ? 'auto' : '28px';
+  s.style.left = dx > 0 ? '22px' : 'auto'; s.style.right = dx > 0 ? 'auto' : '22px';
+  s.style.transform = `rotate(${dx > 0 ? -10 : 10}deg) scale(${.8 + .3 * k})`;
+  const b = document.body.classList; b.toggle('glow-yes', dx > 40); b.toggle('glow-no', dx < -40);
+}
+function burst() {   // little hearts-and-sparks pop from the keep button
+  const r = $('#like').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  for (let i = 0; i < 12; i++) {
+    const p = document.createElement('div'); p.className = 'burst';
+    p.style.cssText = `left:${x}px;top:${y}px;background:${i % 3 ? 'var(--yes)' : '#fff'}`;
+    document.body.appendChild(p);
+    const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 70;
+    p.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d - 30}px) scale(0)`, opacity: 0 }], { duration: 650 + Math.random() * 250, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => p.remove();
+  }
 }
 
 const asSong = k => typeof k === 'string' ? (([a, ...t]) => ({ artist: a, title: t.join(' - ') }))(k.split(' - ')) : k;   // older saves are plain text
@@ -292,14 +428,15 @@ $('#tabLiked').addEventListener('click', () => tab(true));
   c.addEventListener('pointermove', e => {
     if (x0 === null) return;
     const dx = e.clientX - x0;
-    c.style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`;
+    c.style.transform = `translateX(${dx}px) translateY(${-Math.abs(dx) / 14}px) rotate(${dx / 20}deg)`;
+    $('#shine').style.opacity = Math.min(1, Math.abs(dx) / 120); $('#shine').style.transform = `translateX(${dx / 3}px)`;
     stamp(dx);
   });
   const end = e => {
     if (x0 === null) return;
     const dx = e.clientX - x0; x0 = null;
     if (Math.abs(dx) > 90) decide(dx > 0);
-    else { c.style.transition = 'transform .2s'; c.style.transform = ''; stamp(0); setTimeout(() => c.style.transition = '', 200); }
+    else { c.style.transition = 'transform .35s cubic-bezier(.2,.9,.3,1.4)'; c.style.transform = ''; $('#shine').style.opacity = 0; stamp(0); setTimeout(() => c.style.transition = '', 350); }
   };
   c.addEventListener('pointerup', end);
   c.addEventListener('pointercancel', end);
@@ -316,7 +453,7 @@ addEventListener('keydown', e => {
 $('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#prog').style.width = (a.duration ? a.currentTime / a.duration * 100 : 0) + '%'; });
 $('#au').addEventListener('ended', () => $('#au').play().catch(() => {}));   // loop the preview until a choice is made
 
-let curMood = 'Custom', likedView = 'All';
+let curMood = 'Custom', likedView = 'All', vibesFor = {};
 async function startWith(seeds, remember = true, mood = 'Custom') {
   curMood = mood; likedView = mood;
   cur = null; $('#au').pause(); $('#au').removeAttribute('src'); $('#title').textContent = 'Loading…'; $('#artist').textContent = '';   // no stale song while the new mood loads
@@ -335,11 +472,16 @@ $('#start').addEventListener('click', () => startWith($('#seeds').value.split('\
 $('#like').addEventListener('click', () => decide(true));
 const fmt = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
 $('#pp').addEventListener('click', () => { const a = $('#au'); a.paused ? a.play().catch(() => {}) : a.pause(); });
-$('#au').addEventListener('play', () => { $('#pp').textContent = '❚❚'; $('#pp').setAttribute('aria-label', 'Pause'); });
-$('#au').addEventListener('pause', () => { $('#pp').textContent = '▶'; $('#pp').setAttribute('aria-label', 'Play'); });
+const playVis = on => { $('#vinyl').classList.toggle('on', on); $('#eq').classList.toggle('on', on); };
+$('#au').addEventListener('play', () => { $('#pp').textContent = '❚❚'; $('#pp').setAttribute('aria-label', 'Pause'); playVis(true); });
+$('#au').addEventListener('pause', () => { $('#pp').textContent = '▶'; $('#pp').setAttribute('aria-label', 'Play'); playVis(false); });
 $('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#time').textContent = fmt(a.currentTime) + ' / ' + fmt(a.duration || 30); });
 $('#nope').addEventListener('click', () => decide(false));
 $('#back').addEventListener('click', () => { $('#au').pause(); playing = false; $('#status').textContent = ''; tab(false); });
+$('#forget').addEventListener('click', () => {
+  if (!confirm('Forget what the app learned from your swipes?')) return;
+  taste = { s: {}, nm: {}, n: 0 }; save(LS.taste, taste);
+});
 $('#copy').addEventListener('click', () => {
   const text = kept.filter(k => likedView === 'All' || moodOf(k) === likedView).map(asSong).map(k => k.artist + ' - ' + k.title).join('\n');
   const done = () => { $('#copy').textContent = 'Copied'; setTimeout(() => $('#copy').textContent = 'Copy', 1200); };
@@ -394,6 +536,7 @@ fetch('seeds.json?t=' + Date.now()).then(r => (r.ok ? r.json() : null)).then(d =
   if (!d) return;
   never = new Set((d.never || []).map(n => n.toLowerCase()));
   have = new Set((d.have || []).map(h => norm(h.title) + '|' + mainArtist(h.artist)));
+  vibesFor = d.vibes || {};
   const moods = Object.entries(d.moods || {}).filter(([, a]) => Array.isArray(a) && a.length);
   if (!moods.length) return;
   const all = [...new Set(moods.flatMap(([, a]) => a))];
@@ -401,6 +544,7 @@ fetch('seeds.json?t=' + Date.now()).then(r => (r.ok ? r.json() : null)).then(d =
   for (const [name, artists] of [...moods, ['Everything', all]]) {
     const b = document.createElement('button');
     b.className = 'chip'; b.textContent = name;
+    b.style.setProperty('--h', [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7));
     const sm = document.createElement('small'); sm.textContent = artists.slice(0, 3).join(', ') + (artists.length > 3 ? '…' : '');
     b.appendChild(sm);
     b.addEventListener('click', () => startWith(artists, false, name));

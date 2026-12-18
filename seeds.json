@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-03d",
+ "updated": "2026-12-18a",
  "moods": {
   "Chill rap / R&B": [
    "The Weeknd",
@@ -16,7 +16,12 @@
    "Dame Atlas",
    "Avenoir",
    "Bex",
-   "Xo Fam"
+   "Xo Fam",
+   "PARTYNEXTDOOR",
+   "Bryson Tiller",
+   "6LACK",
+   "dvsn",
+   "Kali Uchis"
   ],
   "Rap / hip-hop": [
    "Drake",
@@ -795,5 +800,12 @@
    "title": "The Weekend",
    "artist": "SZA"
   }
- ]
+ ],
+ "vibes": {
+  "Chill rap / R&B": [
+   "dark rnb",
+   "late night rnb",
+   "moody rnb"
+  ]
+ }
 }
