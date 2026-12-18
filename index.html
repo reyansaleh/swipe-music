@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: dark; --bg:#08070a; --card:#131116; --line:#26222b; --txt:#f4efe9; --dim:#9a929f; --yes:#7dffc2; --no:#ff5470; --hot:#ff3b57; --disp:'Bricolage Grotesque','DM Sans',system-ui,sans-serif; }
+  :root { color-scheme: dark; --bg:#08070a; --card:#131116; --line:#26222b; --txt:#f4efe9; --dim:#9a929f; --yes:#7dffc2; --no:#ff5470; --hot:#ff3b57; --acc:#ff3b57; --disp:'Bricolage Grotesque','DM Sans',system-ui,sans-serif; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { overscroll-behavior:none; }
   body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 'DM Sans',-apple-system,Segoe UI,Roboto,Arial,sans-serif;
@@ -49,16 +49,16 @@
   /* player */
   .taste { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim); margin:0 2px 10px; min-height:18px; }
   .taste b { color:var(--txt); font-weight:700; }
-  .taste .dot { width:7px; height:7px; border-radius:50%; background:var(--yes); box-shadow:0 0 10px var(--yes); flex:none; animation:pulse 2s infinite; }
+  .taste .dot { width:7px; height:7px; border-radius:50%; background:var(--acc); box-shadow:0 0 10px var(--acc); flex:none; animation:pulse 2s infinite; }
   @keyframes pulse { 50% { opacity:.35; } }
   .stage { position:relative; padding-right:15%; }
   .ghost { position:absolute; left:0; right:15%; top:0; aspect-ratio:1; border-radius:26px; background-size:cover; background-position:center; transform:scale(.93) translateY(14px); filter:brightness(.4) blur(1px); opacity:.9; z-index:0; transition:opacity .3s; }
-  .vinyl { position:absolute; right:0; top:6%; width:88%; aspect-ratio:1; border-radius:50%; z-index:0;
+  .vinyl { position:absolute; right:0; top:3%; width:78%; aspect-ratio:1; border-radius:50%; z-index:0;
            background:radial-gradient(circle, #1a1719 0 20%, transparent 20.5%), repeating-radial-gradient(circle, #0c0b0d 0 2px, #171417 2px 4px);
            box-shadow:0 18px 40px rgba(0,0,0,.6); animation:spin 3.6s linear infinite; animation-play-state:paused; transition:transform .5s cubic-bezier(.2,.9,.3,1); }
   .vinyl.on { animation-play-state:running; }
   .vinyl::before { content:""; position:absolute; inset:0; border-radius:50%; background:conic-gradient(from 20deg, transparent 0 50deg, rgba(255,255,255,.1) 70deg, transparent 95deg 200deg, rgba(255,255,255,.07) 235deg, transparent 260deg); }
-  .vinyl .lab { position:absolute; inset:34%; border-radius:50%; background-size:cover; background-position:center; box-shadow:0 0 0 3px #0c0b0d; }
+  .vinyl .lab { position:absolute; inset:34%; box-shadow:0 0 0 3px #0c0b0d, 0 0 24px color-mix(in srgb, var(--acc) 60%, transparent); border-radius:50%; background-size:cover; background-position:center; }
   .vinyl .lab::after { content:""; position:absolute; inset:44%; border-radius:50%; background:var(--bg); }
   @keyframes spin { to { transform:rotate(360deg); } }
   #card { position:relative; z-index:2; touch-action:pan-y; user-select:none; border-radius:26px; will-change:transform; }
@@ -67,18 +67,21 @@
   #stamp { position:absolute; top:22px; font:800 34px var(--disp); letter-spacing:.02em; padding:4px 14px; border-radius:12px; border:4px solid; opacity:0; backdrop-filter:blur(6px); background:rgba(0,0,0,.25); }
   .meta { margin:18px 4px 0; display:flex; align-items:flex-end; gap:12px; }
   .meta > div:first-child { flex:1; min-width:0; }
-  #title { font:800 27px/1.05 var(--disp); letter-spacing:-.03em; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  #title { font:800 25px/1.08 var(--disp); letter-spacing:-.03em; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
   #artist { color:var(--dim); font-weight:500; margin-top:4px; }
   #why { font-size:12px; color:var(--dim); margin-top:8px; }
   #why b { color:var(--txt); font-weight:700; }
-  .eq { display:flex; align-items:flex-end; gap:3px; height:24px; padding-bottom:4px; }
-  .eq i { width:4px; height:30%; border-radius:2px; background:var(--txt); animation:eq .9s ease-in-out infinite; animation-play-state:paused; }
-  .eq.on i { animation-play-state:running; }
-  .eq i:nth-child(2) { animation-delay:-.3s; } .eq i:nth-child(3) { animation-delay:-.6s; } .eq i:nth-child(4) { animation-delay:-.15s; } .eq i:nth-child(5) { animation-delay:-.45s; }
-  @keyframes eq { 0%,100% { height:25%; } 50% { height:100%; } }
+  #viz { display:block; width:100%; height:44px; margin:14px 0 0; }
+  #flash { position:absolute; left:50%; top:50%; width:84px; height:84px; margin:-42px 0 0 -42px; border-radius:50%; background:rgba(0,0,0,.45); backdrop-filter:blur(8px); display:grid; place-items:center; font-size:32px; opacity:0; pointer-events:none; z-index:3; }
+  #flash.go { animation:flash .6s ease-out; }
+  @keyframes flash { 0% { opacity:1; transform:scale(.8); } 100% { opacity:0; transform:scale(1.25); } }
+  #undo { width:42px; height:42px; font-size:18px; }
+  #undo:disabled { opacity:.25; cursor:default; }
+  .chip { animation:rise .5s cubic-bezier(.2,.9,.3,1) both; } .chip:nth-child(2){animation-delay:.05s} .chip:nth-child(3){animation-delay:.1s} .chip:nth-child(4){animation-delay:.15s} .chip:nth-child(5){animation-delay:.2s} .chip:nth-child(6){animation-delay:.25s}
+  @keyframes rise { from { opacity:0; transform:translateY(14px); } }
   .bar { height:3px; background:rgba(255,255,255,.1); border-radius:3px; overflow:hidden; margin:16px 4px 0; }
-  .bar > div { height:100%; width:0; background:var(--txt); border-radius:3px; }
-  .acts { display:flex; align-items:center; justify-content:center; gap:22px; margin-top:20px; }
+  .bar > div { height:100%; width:0; background:var(--acc); border-radius:3px; box-shadow:0 0 12px var(--acc); }
+  .acts { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:20px; }
   .round { width:68px; height:68px; border-radius:50%; border:1px solid var(--line); background:rgba(19,17,22,.85); font-size:26px; cursor:pointer; display:grid; place-items:center; transition:transform .12s, background .15s, box-shadow .2s; }
   .round:active { transform:scale(.88); }
   #nope { color:var(--no); } #nope:hover { box-shadow:0 0 28px rgba(255,84,112,.35); }
@@ -103,7 +106,7 @@
   .hide { display:none !important; }
   .lead { font:800 30px/1.05 var(--disp); letter-spacing:-.04em; margin:6px 2px 16px; }
   .lead span { color:var(--dim); font-weight:500; }
-  @media (prefers-reduced-motion:reduce) { .vinyl, .eq i, .taste .dot { animation:none; } }
+  @media (prefers-reduced-motion:reduce) { .vinyl, .taste .dot, .chip { animation:none; } }
 </style>
 </head>
 <body>
@@ -136,20 +139,22 @@
       <div class="ghost" id="ghost"></div>
       <div class="vinyl" id="vinyl"><div class="lab" id="lab"></div></div>
       <div id="card">
-        <img id="art" alt="">
+        <img id="art" alt="" crossorigin="anonymous">
         <div id="shine"></div>
         <div id="stamp"></div>
+        <div id="flash"></div>
       </div>
     </div>
     <div class="meta">
       <div><div id="title">&nbsp;</div><div id="artist">&nbsp;</div><div id="why"></div></div>
-      <div class="eq" id="eq"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
+    <canvas id="viz" width="720" height="88"></canvas>
     <div class="bar"><div id="prog"></div></div>
     <div class="acts">
+      <button class="round sm" id="undo" aria-label="Undo" disabled>&#8630;</button>
       <button class="round" id="nope" aria-label="Skip">&#10005;</button>
-      <button class="round sm" id="pp" aria-label="Pause">&#10074;&#10074;</button>
       <button class="round" id="like" aria-label="Keep">&#9829;</button>
+      <button class="round sm" id="pp" aria-label="Pause">&#10074;&#10074;</button>
     </div>
     <div class="links"><span class="muted" id="time">0:00 / 0:30</span><a id="full" target="_blank" rel="noopener">Full song &#8599;</a></div>
     <p class="muted" id="hint">Swipe or use &larr; &rarr;. Previews are 30 s; "Full song" opens it on YouTube.</p>
@@ -185,7 +190,54 @@ function unlock() {   // iOS/Android block audio that didn't start from a tap: p
   a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {});
   unlocked = true;
 }
-addEventListener('pointerdown', unlock, { once: true });
+$('#au').crossOrigin = 'anonymous';   // lets the visualizer read the sound (Deezer previews allow it)
+let ac = null, an = null;
+function wire() {
+  if (ac || !(window.AudioContext || window.webkitAudioContext)) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ac.createMediaElementSource($('#au')); an = ac.createAnalyser(); an.fftSize = 128; an.smoothingTimeConstant = .8;
+    src.connect(an); an.connect(ac.destination);
+  } catch { ac = an = null; }
+}
+addEventListener('pointerdown', () => { unlock(); wire(); if (ac && ac.state === 'suspended') ac.resume(); }, { once: true });
+// accent colour pulled from the album art
+function accent() {
+  const im = $('#art');
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0, w = 0;
+    for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]), sat = mx ? (mx - mn) / mx : 0, k = sat * sat * (mx / 255) + .02; r += d[i] * k; g += d[i+1] * k; b += d[i+2] * k; w += k; }
+    r /= w; g /= w; b /= w; const m = Math.max(r, g, b) || 1, f = 230 / m;   // brighten so it glows on black
+    document.documentElement.style.setProperty('--acc', `rgb(${Math.min(255, r * f) | 0},${Math.min(255, g * f) | 0},${Math.min(255, b * f) | 0})`);
+  } catch { document.documentElement.style.setProperty('--acc', '#ff3b57'); }
+}
+$('#art').addEventListener('load', accent);
+$('#art').addEventListener('error', () => { if ($('#art').crossOrigin) { $('#art').crossOrigin = null; $('#art').src = cur ? cur.art : ''; } });
+// live spectrum under the title; falls back to a gentle wave if the browser won't let us read the sound
+(() => {
+  const cv = $('#viz'), g = cv.getContext('2d'), N = 36; let data = null, t0 = 0;
+  const loop = ts => {
+    requestAnimationFrame(loop);
+    if ($('#player').classList.contains('hide')) return;
+    const W = cv.width, H = cv.height, on = !$('#au').paused;
+    g.clearRect(0, 0, W, H);
+    const acc = getComputedStyle(document.documentElement).getPropertyValue('--acc') || '#ff3b57';
+    if (an && !data) data = new Uint8Array(an.frequencyBinCount);
+    if (an && on) an.getByteFrequencyData(data);
+    const bw = W / N;
+    for (let i = 0; i < N; i++) {
+      const j = Math.floor(Math.pow(i / N, 1.4) * (data ? data.length * .8 : 1));
+      let v = an && on && data ? data[j] / 255 : on ? .25 + .2 * Math.sin(ts / 260 + i * .7) * Math.sin(ts / 700 + i) : .06;
+      v = Math.max(.06, Math.min(1, v * (1 + i / N * .5)));
+      const h = v * H * .95;
+      g.fillStyle = acc; g.globalAlpha = .35 + v * .65;
+      g.beginPath(); g.roundRect(i * bw + bw * .18, (H - h) / 2, bw * .64, h, bw * .3); g.fill();
+    }
+    g.globalAlpha = 1;
+  };
+  requestAnimationFrame(loop);
+})();
 const LS = { seen:'swipe.seen', kept:'swipe.kept', seeds:'swipe.seeds', taste:'swipe.taste' };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -316,6 +368,7 @@ function show(t) {
   $('#au').src = t.preview;
   $('#full').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(t.artist + ' ' + t.title);
   $('#au').play().catch(() => { $('#hint').textContent = 'Tap the card to play.'; });
+  $('#undo').disabled = !last;
   $('#prog').style.width = '0%';
 }
 
@@ -332,8 +385,20 @@ async function next() {
   } finally { busy = false; }
 }
 
+let last = null;
+function undo() {
+  if (!last || busy) return;
+  const { t, keep } = last; last = null; $('#undo').disabled = true;
+  seen.delete(t.id); save(LS.seen, [...seen]);
+  if (keep) { kept.pop(); save(LS.kept, kept); renderSaved(); }
+  taste.n = Math.max(0, taste.n - 1); bump(t.artistId, keep ? -2 : 1); save(LS.taste, taste);
+  if (cur) queue.unshift(cur);
+  show(t);
+}
+$('#undo').addEventListener('click', undo);
 function decide(keep) {
   if (!cur) return;
+  last = { t: cur, keep }; $('#undo').disabled = false;
   seen.add(cur.id); save(LS.seen, [...seen].slice(-4000));
   learn(cur, keep);
   if (navigator.vibrate) navigator.vibrate(keep ? [10, 40, 10] : 8);
@@ -440,7 +505,11 @@ $('#tabLiked').addEventListener('click', () => tab(true));
   };
   c.addEventListener('pointerup', end);
   c.addEventListener('pointercancel', end);
-  c.addEventListener('click', () => { unlock(); const a = $('#au'); if (a.paused) a.play().catch(() => {}); });
+  c.addEventListener('click', () => {
+    unlock(); wire(); const a = $('#au'), f = $('#flash');
+    f.textContent = a.paused ? '▶' : '❚❚'; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    a.paused ? a.play().catch(() => {}) : a.pause();
+  });
 })();
 
 addEventListener('keydown', e => {
@@ -472,7 +541,7 @@ $('#start').addEventListener('click', () => startWith($('#seeds').value.split('\
 $('#like').addEventListener('click', () => decide(true));
 const fmt = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
 $('#pp').addEventListener('click', () => { const a = $('#au'); a.paused ? a.play().catch(() => {}) : a.pause(); });
-const playVis = on => { $('#vinyl').classList.toggle('on', on); $('#eq').classList.toggle('on', on); };
+const playVis = on => { $('#vinyl').classList.toggle('on', on); if (on && ac && ac.state === 'suspended') ac.resume(); };
 $('#au').addEventListener('play', () => { $('#pp').textContent = '❚❚'; $('#pp').setAttribute('aria-label', 'Pause'); playVis(true); });
 $('#au').addEventListener('pause', () => { $('#pp').textContent = '▶'; $('#pp').setAttribute('aria-label', 'Play'); playVis(false); });
 $('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#time').textContent = fmt(a.currentTime) + ' / ' + fmt(a.duration || 30); });
