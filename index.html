@@ -149,6 +149,20 @@
   #likedList .t { font:600 17px var(--disp); letter-spacing:-.02em; } #likedList .a { font-size:15px; }
   .amb { filter:blur(80px) saturate(1.6) brightness(.5); }
   .row { flex-wrap:wrap; } .row .btn { white-space:nowrap; padding:10px 14px; }
+
+  /* ---- floating glass tab bar (iOS) ---- */
+  body { padding-bottom:calc(112px + env(safe-area-inset-bottom)); }
+  .tabs { position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; display:flex; gap:2px; padding:6px; border-radius:32px;
+          background:rgba(40,40,44,.62); -webkit-backdrop-filter:blur(30px) saturate(2); backdrop-filter:blur(30px) saturate(2); box-shadow:0 12px 40px rgba(0,0,0,.55), inset 0 .5px 0 rgba(255,255,255,.2); }
+  .tab { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; width:108px; padding:8px 0 6px; border-radius:26px; font-size:11px; font-weight:600; color:rgba(235,235,245,.6); transition:background .2s, color .2s; }
+  .tab svg { display:block; }
+  .tab.on { background:rgba(255,255,255,.13); color:var(--blue); box-shadow:none; }
+  .tab .badge { position:absolute; top:3px; right:22px; min-width:18px; padding:0 5px; margin:0; background:var(--no); color:#fff; font-size:11px; line-height:18px; border-radius:10px; font-weight:700; }
+  .tab .badge:empty, .tab .badge.zero { display:none; }
+  .tab.on .badge { background:var(--no); }
+  .top { margin-top:10px; }
+  #likedList li { cursor:pointer; } #likedList li:active { background:rgba(255,255,255,.06); }
+  .bar { height:5px; cursor:pointer; position:relative; } .bar::before { content:""; position:absolute; inset:-14px 0; }
   @media (prefers-reduced-motion:reduce) { .vinyl, .taste .dot, .chip { animation:none; } }
 </style>
 </head>
@@ -157,10 +171,6 @@
 <div class="wrap">
   <div class="top">
     <h1>swipe<i>.</i></h1>
-    <nav class="tabs">
-      <button class="tab on" id="tabSwipe">Swipe</button>
-      <button class="tab" id="tabLiked">Liked <span id="count" class="badge">0</span></button>
-    </nav>
   </div>
 
   <section id="setup">
@@ -222,6 +232,10 @@
   <p class="muted" style="margin-top:22px">Previews from Deezer. Nothing is sent anywhere else.</p>
 </div>
 
+<nav class="tabs">
+  <button class="tab on" id="tabSwipe"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="13" height="15" rx="3"/><path d="M20 8v9"/></svg><span>Swipe</span></button>
+  <button class="tab" id="tabLiked"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg><span>Liked</span><b id="count" class="badge">0</b></button>
+</nav>
 <audio id="au" preload="auto" playsinline></audio>
 <script>
 const $ = s => document.querySelector(s);
@@ -407,7 +421,7 @@ function show(t) {
   const nx = queue[0]; $('#ghost').style.backgroundImage = nx && nx.art ? `url("${nx.art}")` : 'none';
   $('#title').textContent = t.title;
   $('#artist').textContent = t.artist;
-  why(t); refreshTaste();
+  why(t); refreshTaste(); mediaSession(t);
   $('#au').src = t.preview;
   $('#full').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(t.artist + ' ' + t.title);
   $('#au').play().catch(() => { $('#hint').textContent = 'Tap the card to play.'; });
@@ -486,7 +500,7 @@ function burst() {   // little hearts-and-sparks pop from the keep button
 const asSong = k => typeof k === 'string' ? (([a, ...t]) => ({ artist: a, title: t.join(' - ') }))(k.split(' - ')) : k;   // older saves are plain text
 const moodOf = k => (typeof k === 'string' ? '' : k.mood) || 'Older saves';
 function renderSaved() {
-  $('#count').textContent = kept.length;
+  $('#count').textContent = kept.length; $('#count').classList.toggle('zero', !kept.length);
   const moods = [...new Set(kept.map(moodOf))];
   if (likedView !== 'All' && !moods.includes(likedView)) likedView = 'All';
   const box = $('#likedMoods'); box.textContent = '';
@@ -510,6 +524,7 @@ function renderSaved() {
     meta.append(t, a);
     const rm = document.createElement('button'); rm.className = 'rm'; rm.textContent = '✕'; rm.setAttribute('aria-label', 'Remove ' + song.title);
     rm.addEventListener('click', () => { kept.splice(i, 1); save(LS.kept, kept); renderSaved(); });
+    li.addEventListener('click', e => { if (e.target === rm) return; window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(song.artist + ' ' + song.title), '_blank', 'noopener'); });
     li.append(img, meta, rm); ul.appendChild(li);
   });
   $('#empty').classList.toggle('hide', shown.length > 0);
@@ -563,6 +578,17 @@ addEventListener('keydown', e => {
 });
 
 $('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#prog').style.width = (a.duration ? a.currentTime / a.duration * 100 : 0) + '%'; });
+$('.bar').addEventListener('click', e => { const a = $('#au'), r = e.currentTarget.getBoundingClientRect(); if (a.duration) a.currentTime = a.duration * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); });
+function mediaSession(t) {   // lock screen / control centre shows the song and works with play, pause and the skip buttons
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, artwork: t.art ? [{ src: t.art, sizes: '500x500', type: 'image/jpeg' }] : [] });
+    navigator.mediaSession.setActionHandler('play', () => $('#au').play());
+    navigator.mediaSession.setActionHandler('pause', () => $('#au').pause());
+    navigator.mediaSession.setActionHandler('nexttrack', () => decide(false));
+    navigator.mediaSession.setActionHandler('previoustrack', () => undo());
+  } catch {}
+}
 $('#au').addEventListener('ended', () => $('#au').play().catch(() => {}));   // loop the preview until a choice is made
 
 let curMood = 'Custom', likedView = 'All', vibesFor = {};
