@@ -69,7 +69,6 @@
   #artist { color:var(--dim); font-weight:500; margin-top:4px; }
   #why { font-size:12px; color:var(--dim); margin-top:8px; }
   #why b { color:var(--txt); font-weight:700; }
-  #viz { display:block; width:100%; height:44px; margin:14px 0 0; }
   #flash { position:absolute; left:50%; top:50%; width:84px; height:84px; margin:-42px 0 0 -42px; border-radius:50%; background:rgba(0,0,0,.45); backdrop-filter:blur(8px); display:grid; place-items:center; font-size:32px; opacity:0; pointer-events:none; z-index:3; }
   #flash.go { animation:flash .6s ease-out; }
   @keyframes flash { 0% { opacity:1; transform:scale(.8); } 100% { opacity:0; transform:scale(1.25); } }
@@ -180,6 +179,17 @@
   .lg #pp { -webkit-backdrop-filter:url(#lgMid) blur(1px) saturate(1.9); backdrop-filter:url(#lgMid) blur(1px) saturate(1.9); }
   .lg #undo { -webkit-backdrop-filter:url(#lgSm) blur(1px) saturate(1.9); backdrop-filter:url(#lgSm) blur(1px) saturate(1.9); }
   .lg .tabs, .lg .round { box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 14px rgba(255,255,255,.07), 0 10px 30px rgba(0,0,0,.4); }
+
+  /* ---- more breathing room ---- */
+  .taste { margin:2px 2px 16px; }
+  .meta { margin:26px 4px 0; }
+  #artist { margin-top:6px; }
+  #why { margin-top:12px; }
+  .bar { margin:24px 4px 0; }
+  .acts { margin-top:30px; gap:18px; }
+  .links { margin-top:22px; padding:0 4px; }
+  #hint { margin:18px 4px 0; }
+  body { padding-bottom:calc(140px + env(safe-area-inset-bottom)); }
   @media (prefers-reduced-motion:reduce) { .vinyl, .taste .dot, .chip { animation:none; } }
 </style>
 </head>
@@ -223,7 +233,6 @@
     <div class="meta">
       <div><div id="title">&nbsp;</div><div id="artist">&nbsp;</div><div id="why"></div></div>
     </div>
-    <canvas id="viz" width="720" height="88"></canvas>
     <div class="bar"><div id="prog"></div></div>
     <div class="acts">
       <button class="round sm" id="undo" aria-label="Undo" disabled>&#8630;</button>
@@ -269,17 +278,7 @@ function unlock() {   // iOS/Android block audio that didn't start from a tap: p
   a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {});
   unlocked = true;
 }
-$('#au').crossOrigin = 'anonymous';   // lets the visualizer read the sound (Deezer previews allow it)
-let ac = null, an = null;
-function wire() {
-  if (ac || !(window.AudioContext || window.webkitAudioContext)) return;
-  try {
-    ac = new (window.AudioContext || window.webkitAudioContext)();
-    const src = ac.createMediaElementSource($('#au')); an = ac.createAnalyser(); an.fftSize = 128; an.smoothingTimeConstant = .8;
-    src.connect(an); an.connect(ac.destination);
-  } catch { ac = an = null; }
-}
-addEventListener('pointerdown', () => { unlock(); wire(); if (ac && ac.state === 'suspended') ac.resume(); }, { once: true });
+addEventListener('pointerdown', unlock, { once: true });
 // accent colour pulled from the album art
 function accent() {
   const im = $('#art');
@@ -294,30 +293,7 @@ function accent() {
 }
 $('#art').addEventListener('load', accent);
 $('#art').addEventListener('error', () => { if ($('#art').crossOrigin) { $('#art').crossOrigin = null; $('#art').src = cur ? cur.art : ''; } });
-// live spectrum under the title; falls back to a gentle wave if the browser won't let us read the sound
-(() => {
-  const cv = $('#viz'), g = cv.getContext('2d'), N = 36; let data = null, t0 = 0;
-  const loop = ts => {
-    requestAnimationFrame(loop);
-    if ($('#player').classList.contains('hide')) return;
-    const W = cv.width, H = cv.height, on = !$('#au').paused;
-    g.clearRect(0, 0, W, H);
-    const acc = getComputedStyle(document.documentElement).getPropertyValue('--acc') || '#ff3b57';
-    if (an && !data) data = new Uint8Array(an.frequencyBinCount);
-    if (an && on) an.getByteFrequencyData(data);
-    const bw = W / N;
-    for (let i = 0; i < N; i++) {
-      const j = Math.floor(Math.pow(i / N, 1.4) * (data ? data.length * .8 : 1));
-      let v = an && on && data ? data[j] / 255 : on ? .25 + .2 * Math.sin(ts / 260 + i * .7) * Math.sin(ts / 700 + i) : .06;
-      v = Math.max(.06, Math.min(1, v * (1 + i / N * .5)));
-      const h = v * H * .95;
-      g.fillStyle = acc; g.globalAlpha = .35 + v * .65;
-      g.beginPath(); g.roundRect(i * bw + bw * .18, (H - h) / 2, bw * .64, h, bw * .3); g.fill();
-    }
-    g.globalAlpha = 1;
-  };
-  requestAnimationFrame(loop);
-})();
+
 const LS = { seen:'swipe.seen', kept:'swipe.kept', seeds:'swipe.seeds', taste:'swipe.taste' };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -452,13 +428,18 @@ function show(t) {
   $('#prog').style.width = '0%';
 }
 
+let refilling = false;
+const pre = new Audio(); pre.preload = 'auto';
+function topUp() { if (refilling) return; refilling = true; refill().catch(() => {}).finally(() => { refilling = false; preload(); }); }
+function preload() { const nx = queue[0]; if (!nx) return; if (nx.art) new Image().src = nx.art; if (pre.dataset.src !== nx.preview) { pre.dataset.src = nx.preview; pre.src = nx.preview; } }
 async function next() {
   if (busy) return;
   busy = true;
   try {
-    await refill();
+    if (!queue.length) { while (refilling) await new Promise(r => setTimeout(r, 80)); if (!queue.length) await refill(); }   // only wait when there is nothing ready
     if (!queue.length) { $('#title').textContent = 'Out of songs'; $('#artist').textContent = 'Go back and add more seeds.'; $('#au').pause(); cur = null; return; }
     show(queue.shift());
+    preload(); if (queue.length < 5) topUp();
   } catch (e) {
     $('#title').textContent = 'No connection';
     $('#artist').textContent = 'Check the internet and try again.';
@@ -488,16 +469,15 @@ function decide(keep) {
 }
 
 function fling(dir) {
-  const c = $('#card'), v = $('#vinyl');
-  c.style.transition = 'transform .32s cubic-bezier(.3,.1,.3,1), opacity .32s ease';
-  c.style.transform = `translateX(${dir * 520}px) translateY(-30px) rotate(${dir * 18}deg)`;
+  const c = $('#card');
+  c.style.transition = 'transform .22s cubic-bezier(.4,0,.8,.4), opacity .22s ease';
+  c.style.transform = `translateX(${dir * 480}px) rotate(${dir * 14}deg)`;
   c.style.opacity = '0';
-  v.style.transform = `translateX(${dir * 60}px)`; v.style.opacity = '0';
   setTimeout(() => {
-    c.style.transition = 'none'; c.style.transform = 'scale(.94)'; c.style.opacity = '0'; v.style.transition = 'none'; v.style.transform = ''; v.style.opacity = '';
+    c.style.transition = 'none'; c.style.transform = 'translateY(14px) scale(.97)'; c.style.opacity = '0';
     stamp(0); document.body.classList.remove('glow-yes', 'glow-no');
-    next().then(() => requestAnimationFrame(() => { c.style.transition = 'transform .4s cubic-bezier(.2,.9,.3,1.2), opacity .25s'; c.style.transform = ''; c.style.opacity = ''; v.style.transition = ''; }));
-  }, 300);
+    next().then(() => requestAnimationFrame(() => { c.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1), opacity .2s'; c.style.transform = ''; c.style.opacity = ''; }));
+  }, 210);
 }
 
 function stamp(dx) {
@@ -587,7 +567,7 @@ $('#tabLiked').addEventListener('click', () => tab(true));
   c.addEventListener('pointerup', end);
   c.addEventListener('pointercancel', end);
   c.addEventListener('click', () => {
-    unlock(); wire(); const a = $('#au'), f = $('#flash');
+    unlock(); const a = $('#au'), f = $('#flash');
     f.textContent = a.paused ? '▶' : '❚❚'; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     a.paused ? a.play().catch(() => {}) : a.pause();
   });
@@ -633,7 +613,7 @@ $('#start').addEventListener('click', () => startWith($('#seeds').value.split('\
 $('#like').addEventListener('click', () => decide(true));
 const fmt = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
 $('#pp').addEventListener('click', () => { const a = $('#au'); a.paused ? a.play().catch(() => {}) : a.pause(); });
-const playVis = on => { $('#vinyl').classList.toggle('on', on); if (on && ac && ac.state === 'suspended') ac.resume(); };
+const playVis = on => $('#vinyl').classList.toggle('on', on);
 $('#au').addEventListener('play', () => { $('#pp').textContent = '❚❚'; $('#pp').setAttribute('aria-label', 'Pause'); playVis(true); });
 $('#au').addEventListener('pause', () => { $('#pp').textContent = '▶'; $('#pp').setAttribute('aria-label', 'Play'); playVis(false); });
 $('#au').addEventListener('timeupdate', () => { const a = $('#au'); $('#time').textContent = fmt(a.currentTime) + ' / ' + fmt(a.duration || 30); });
@@ -737,9 +717,9 @@ function setPalette(r, g, b) {
     vec2 a=vec2((.25+.2*sin(t*1.3))*asp,.3+.22*cos(t));
     vec2 b=vec2((.8+.18*cos(t*.9))*asp,.62+.22*sin(t*1.1));
     vec2 c=vec2((.5+.3*sin(t*.7+2.))*asp,.95+.12*cos(t*.8));
-    vec3 col=vec3(.012,.012,.02)+c1*blob(uv,a,.55)*.62+c2*blob(uv,b,.5)*.55+c3*blob(uv,c,.6)*.5;
+    vec3 col=vec3(.012,.012,.02)+c1*blob(uv,a,.6)*.5+c2*blob(uv,b,.55)*.42+c3*blob(uv,c,.65)*.38;
     col*=mix(1.,.5,smoothstep(.45,.0,uv.y));
-    col+=(h(gl_FragCoord.xy+fract(T)*60.)-.5)*.075;
+    col+=(h(gl_FragCoord.xy)-.5)*.012;
     gl_FragColor=vec4(col,1.);}`;
   const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
   const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); if (!v || !f) return;
